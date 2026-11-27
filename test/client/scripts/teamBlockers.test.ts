@@ -50,4 +50,14 @@ describe('team blockers', () => {
     expect(client.Map.moveBack).toHaveBeenCalled();
     expect(client.Map.setBlockable).toHaveBeenCalledWith(false);
   });
+
+  test('moves back on the cobwebbed tower gate', () => {
+    client.Map.isBlockable = true;
+
+    parse(
+      'Podchodzisz do wrot, prowadzacych do wiezy, i szarpiesz za uchylone skrzydlo, probujac je otworzyc. Nic jednak z tego! Pajeczyny oblepiajace wejscie trzymaja skrzydla wrot bardzo mocno, mimo wysilku udaje ci sie je poruszyc ledwie o centymetr. Chociaz, spogladajac po chwili na wrota dochodzisz do wniosku, ze czesc sieci ulegla zerwaniu.',
+    );
+
+    expect(client.Map.moveBack).toHaveBeenCalled();
+  });
 });
