@@ -265,32 +265,34 @@ test.describe('Herb bag tracking', () => {
         await expect(herbPopup).toBeVisible({timeout: 5000});
         await herbPopup.getByRole('radio', {name: 'Woreczki'}).click();
         const bags = herbPopup.locator('.herb-bag');
-        await expect(bags.nth(0).locator('.herb-pill')).toHaveCount(2);
+        const first = bags.nth(0);
+        const second = bags.nth(1);
+        await expect(first.locator('.herb-pill')).toHaveCount(2);
 
-        // Move babka, then pick up arnika before that move's count refresh
-        // arrives; the refresh must not invalidate the drag in progress.
-        await page.evaluate(async () => {
-            const [first, second] = Array.from(document.querySelectorAll<HTMLElement>('.herb-window .herb-bag'));
-            const pill = (name: string) => Array.from(first.querySelectorAll<HTMLElement>('.herb-pill'))
-                .find(el => el.textContent?.includes(name))!;
-            const fire = (target: Element, type: string, dataTransfer: DataTransfer) =>
-                target.dispatchEvent(new DragEvent(type, {bubbles: true, cancelable: true, dataTransfer}));
-            const target = second.querySelector('.herb-bag-content')!;
-
-            const firstDrag = new DataTransfer();
-            fire(pill('babka'), 'dragstart', firstDrag);
-            fire(target, 'dragover', firstDrag);
-            fire(target, 'drop', firstDrag);
-
-            const secondDrag = new DataTransfer();
-            fire(pill('arnika'), 'dragstart', secondDrag);
-            await new Promise(resolve => setTimeout(resolve, 300));
-            fire(target, 'dragover', secondDrag);
-            fire(target, 'drop', secondDrag);
+        // Pick up arnika, then let another tab (or a device sync) report that
+        // babka was used up while the drag is still in progress.
+        const arnika = (await first.locator('.herb-pill', {hasText: 'arnika'}).boundingBox())!;
+        await page.mouse.move(arnika.x + arnika.width / 2, arnika.y + arnika.height / 2);
+        await page.mouse.down();
+        await page.mouse.move(arnika.x + 40, arnika.y + 60, {steps: 5});
+        await page.evaluate(() => {
+            const key = Object.keys(localStorage).find(k => k.endsWith(':herb_counts'))!;
+            const oldValue = localStorage.getItem(key);
+            const counts = JSON.parse(oldValue!);
+            const herbs = counts['1'].herbs as Record<string, number>;
+            Object.keys(herbs).filter(id => id !== 'arnika').forEach(id => delete herbs[id]);
+            const newValue = JSON.stringify(counts);
+            localStorage.setItem(key, newValue);
+            window.dispatchEvent(new StorageEvent('storage', {key, oldValue, newValue}));
         });
+        await expect(first.locator('.herb-pill', {hasText: 'babka'})).toHaveCount(0);
 
-        await expect(bags.nth(1).locator('.herb-pill')).toHaveCount(2);
-        await expect(bags.nth(0).locator('.herb-pill')).toHaveCount(0);
+        const target = (await second.locator('.herb-bag-content').boundingBox())!;
+        await page.mouse.move(target.x + target.width / 2, target.y + target.height / 2, {steps: 8});
+        await page.mouse.up();
+
+        await expect(second.locator('.herb-pill', {hasText: 'arnika'})).toHaveCount(1);
+        await expect(first.locator('.herb-pill')).toHaveCount(0);
     });
 
     test('/ziola2 opens the list mode with use buttons per herb', async ({page}) => {
