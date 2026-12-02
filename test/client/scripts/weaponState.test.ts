@@ -82,7 +82,10 @@ describe('weapon state', () => {
     line('Chowasz starozytne kosciane berlo do kunsztownego runicznego temblaka krasnoludzkiego.');
     line('Chowasz dlugi stalowy miecz do pochwy.');
     line('Chowasz smukly sztylet do czarnej skorzanej pochwy przy pasie.');
-    expect(weaponEvents()).toEqual([['weapon_state', false], ['weapon_state', false], ['weapon_state', false]]);
+    line('Chowasz ciezki topor do skorzanej uprzezy.');
+    expect(weaponEvents()).toEqual([
+      ['weapon_state', false], ['weapon_state', false], ['weapon_state', false], ['weapon_state', false],
+    ]);
   });
 
   test('disconnect makes the state unknown again', () => {
