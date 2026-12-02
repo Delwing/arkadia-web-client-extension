@@ -247,6 +247,52 @@ test.describe('Herb bag tracking', () => {
         await expect.poll(async () => (await getCommandLog(page)).filter(command => command.startsWith('wez '))).toHaveLength(2);
     });
 
+    test('a drag still lands when the counts refresh while it is in progress', async ({page}) => {
+        await page.goto('/');
+        await waitForCommandInput(page);
+        await ensureGameSocket(page);
+
+        await pushGmcp(page, 'char.info', {name: 'HerbDragger', object_num: 60008});
+        await waitForCharacter(page, 'HerbDragger');
+
+        await simulateHerbBagScan(page, [
+            {content: 'trzy rozetkowate lancetowate liscie i dwa zlocistopomaranczowe duze kwiaty'},
+            {content: ''},
+        ]);
+
+        await submitCommand(page, '/ziola');
+        const herbPopup = page.locator('.herb-window');
+        await expect(herbPopup).toBeVisible({timeout: 5000});
+        await herbPopup.getByRole('radio', {name: 'Woreczki'}).click();
+        const bags = herbPopup.locator('.herb-bag');
+        await expect(bags.nth(0).locator('.herb-pill')).toHaveCount(2);
+
+        // Move babka, then pick up arnika before that move's count refresh
+        // arrives; the refresh must not invalidate the drag in progress.
+        await page.evaluate(async () => {
+            const [first, second] = Array.from(document.querySelectorAll<HTMLElement>('.herb-window .herb-bag'));
+            const pill = (name: string) => Array.from(first.querySelectorAll<HTMLElement>('.herb-pill'))
+                .find(el => el.textContent?.includes(name))!;
+            const fire = (target: Element, type: string, dataTransfer: DataTransfer) =>
+                target.dispatchEvent(new DragEvent(type, {bubbles: true, cancelable: true, dataTransfer}));
+            const target = second.querySelector('.herb-bag-content')!;
+
+            const firstDrag = new DataTransfer();
+            fire(pill('babka'), 'dragstart', firstDrag);
+            fire(target, 'dragover', firstDrag);
+            fire(target, 'drop', firstDrag);
+
+            const secondDrag = new DataTransfer();
+            fire(pill('arnika'), 'dragstart', secondDrag);
+            await new Promise(resolve => setTimeout(resolve, 300));
+            fire(target, 'dragover', secondDrag);
+            fire(target, 'drop', secondDrag);
+        });
+
+        await expect(bags.nth(1).locator('.herb-pill')).toHaveCount(2);
+        await expect(bags.nth(0).locator('.herb-pill')).toHaveCount(0);
+    });
+
     test('/ziola2 opens the list mode with use buttons per herb', async ({page}) => {
         await page.goto('/');
         await waitForCommandInput(page);
