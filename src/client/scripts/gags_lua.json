@@ -1320,67 +1320,6 @@
                         ]
                       },
                       {
-                        "name": "starozytne_kosciane_berlo",
-                        "patterns": [
-                          {
-                            "pattern": "starozytn\\w+ koscian\\w+ berl\\w+",
-                            "type": 1
-                          }
-                        ],
-                        "triggers": [
-                          {
-                            "name": "kosciane_berlo",
-                            "patterns": [
-                              {
-                                "pattern": "^(Bierzesz potezny zamach|Bierzesz mocarny zamach|Bierzesz straszliwy zamach|Wyprowadzasz z furia uderzenie|Wyprowadzasz z impetem uderzenie|Wyprowadzasz z calej sily uderzenie|Uderzasz) starozytnym koscianym berlem, (?<damage>ledwie zahaczajac|nieznacznie tlukac|dotkliwie raniac|bolesnie obijajac|bardzo ciezko lomoczac|masakrujac) (?<target>.+?) w (?<where>.+?)\\.$",
-                                "type": 1
-                              },
-                              {
-                                "pattern": "^Wykorzystujesz (zrecznie|umiejetnie|straszliwy) ped starozytnego koscianego berla, (?<damage>ledwie zahaczajac|nieznacznie tlukac|dotkliwie raniac|bolesnie obijajac|bardzo ciezko lomoczac|masakrujac) (?<target>.+?) w (?<where>.+?)\\.$",
-                                "type": 1
-                              }
-                            ],
-                            "script": "trigger_func_skrypty_ui_gags_color_color_moje_ciosy_starozytne_kosciane_berlo()"
-                          },
-                          {
-                            "name": "kosciane_berlo_spec",
-                            "patterns": [
-                              {
-                                "pattern": "^Mocne uderzenie twojego starozytnego koscianego berla zahacza (?<target>.+?), a (.*) powoduje (?<damage>znaczne) obrazenia\\.$",
-                                "type": 1
-                              },
-                              {
-                                "pattern": "^Z calej sily wykonujesz zamach swoim starozytnym koscianym berlem i chociaz orez mija (?<target>.+?) o wlos, to (.*) powoduje (?<damage>lekkie) obrazenia\\.$",
-                                "type": 1
-                              },
-                              {
-                                "pattern": "^Gwaltowne uderzenie twojego starozytnego koscianego berla najwyrazniej zaskoczylo (?<target>.+?), a (.*) powoduje (?<damage>powazne) obrazenia\\.$",
-                                "type": 1
-                              },
-                              {
-                                "pattern": "^Uderzasz bezlitosnie (?<target>.+?) szybkim wypadem starozytnego koscianego berla, a (.+?) powoduje (?<damage>potworne)obrazenia\\.$",
-                                "type": 1
-                              }
-                            ],
-                            "script": "trigger_func_skrypty_ui_gags_color_color_moje_ciosy_starozytne_kosciane_berlo_spec()"
-                          },
-                          {
-                            "name": "kosciane_berlo_fin",
-                            "patterns": [
-                              {
-                                "pattern": "^Podchodzisz do .+? i z wymachu uderzasz starozytnym koscianym berlem, zamieniajac (?<where>.+?) ofiary w krwawa miazge\\.$",
-                                "type": 1
-                              },
-                              {
-                                "pattern": "^Z calej sily uderzasz starozytnym koscianym berlem w (?<target>.+?), a (.+?) powoduje obrazenia tak rozlegle, ze przeciwnik pada na ziemie w potwornej agonii\\.$",
-                                "type": 1
-                              }
-                            ],
-                            "script": "trigger_func_skrypty_ui_gags_color_color_moje_ciosy_starozytne_kosciane_berlo_fin()"
-                          }
-                        ]
-                      },
-                      {
                         "name": "lodowata_dluga_maczuga",
                         "patterns": [
                           {
@@ -8390,16 +8329,6 @@
                               }
                             ],
                             "script": "trigger_func_skrypty_ui_gags_color_color_innych_spece_par_scatak_ktos_spec_2()"
-                          },
-                          {
-                            "name": "ktos_spec_3",
-                            "patterns": [
-                              {
-                                "pattern": "^[ >]*.* dziko hallakujac uderza .*, bardzo ciezko raniac.*\\.$",
-                                "type": 1
-                              }
-                            ],
-                            "script": "trigger_func_skrypty_ui_gags_color_color_innych_spece_par_scatak_ktos_spec_3()"
                           },
                           {
                             "name": "ktos_spec_4",
