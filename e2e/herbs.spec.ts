@@ -247,6 +247,54 @@ test.describe('Herb bag tracking', () => {
         await expect.poll(async () => (await getCommandLog(page)).filter(command => command.startsWith('wez '))).toHaveLength(2);
     });
 
+    test('a drag still lands when the counts refresh while it is in progress', async ({page}) => {
+        await page.goto('/');
+        await waitForCommandInput(page);
+        await ensureGameSocket(page);
+
+        await pushGmcp(page, 'char.info', {name: 'HerbDragger', object_num: 60008});
+        await waitForCharacter(page, 'HerbDragger');
+
+        await simulateHerbBagScan(page, [
+            {content: 'trzy rozetkowate lancetowate liscie i dwa zlocistopomaranczowe duze kwiaty'},
+            {content: ''},
+        ]);
+
+        await submitCommand(page, '/ziola');
+        const herbPopup = page.locator('.herb-window');
+        await expect(herbPopup).toBeVisible({timeout: 5000});
+        await herbPopup.getByRole('radio', {name: 'Woreczki'}).click();
+        const bags = herbPopup.locator('.herb-bag');
+        const first = bags.nth(0);
+        const second = bags.nth(1);
+        await expect(first.locator('.herb-pill')).toHaveCount(2);
+
+        // Pick up arnika, then let another tab (or a device sync) report that
+        // babka was used up while the drag is still in progress.
+        const arnika = (await first.locator('.herb-pill', {hasText: 'arnika'}).boundingBox())!;
+        await page.mouse.move(arnika.x + arnika.width / 2, arnika.y + arnika.height / 2);
+        await page.mouse.down();
+        await page.mouse.move(arnika.x + 40, arnika.y + 60, {steps: 5});
+        await page.evaluate(() => {
+            const key = Object.keys(localStorage).find(k => k.endsWith(':herb_counts'))!;
+            const oldValue = localStorage.getItem(key);
+            const counts = JSON.parse(oldValue!);
+            const herbs = counts['1'].herbs as Record<string, number>;
+            Object.keys(herbs).filter(id => id !== 'arnika').forEach(id => delete herbs[id]);
+            const newValue = JSON.stringify(counts);
+            localStorage.setItem(key, newValue);
+            window.dispatchEvent(new StorageEvent('storage', {key, oldValue, newValue}));
+        });
+        await expect(first.locator('.herb-pill', {hasText: 'babka'})).toHaveCount(0);
+
+        const target = (await second.locator('.herb-bag-content').boundingBox())!;
+        await page.mouse.move(target.x + target.width / 2, target.y + target.height / 2, {steps: 8});
+        await page.mouse.up();
+
+        await expect(second.locator('.herb-pill', {hasText: 'arnika'})).toHaveCount(1);
+        await expect(first.locator('.herb-pill')).toHaveCount(0);
+    });
+
     test('/ziola2 opens the list mode with use buttons per herb', async ({page}) => {
         await page.goto('/');
         await waitForCommandInput(page);
