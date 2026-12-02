@@ -20,7 +20,7 @@
         "type": 2
       },
       {
-        "pattern": "^[ >]*Chowasz (?!sie )(.+) do (.+)\\.$",
+        "pattern": "^[ >]*Chowasz (?!sie ).+ do (?:[a-z]+ )*(?:pochw|temblak|pendent|olstr|futeral|uprzez)[a-z]*(?: [a-z]+)*\\.$",
         "type": 1
       },
       {

@@ -73,13 +73,16 @@ describe('weapon state', () => {
     expect(weaponEvents()).toEqual([['weapon_state', false]]);
   });
 
-  test('sheathing a weapon disarms, hiding yourself does not', () => {
+  test('sheathing into a sheath or sling disarms, hiding yourself or other items does not', () => {
     const line = (text: string) =>
       Triggers.prototype.parseLine.call(client.Triggers, new AnsiAwareBuffer(text), 'main');
     line('Chowasz sie najlepiej jak potrafisz.');
+    line('Chowasz zlote monety do skorzanej sakiewki.');
     expect(weaponEvents()).toHaveLength(0);
     line('Chowasz starozytne kosciane berlo do kunsztownego runicznego temblaka krasnoludzkiego.');
-    expect(weaponEvents()).toEqual([['weapon_state', false]]);
+    line('Chowasz dlugi stalowy miecz do pochwy.');
+    line('Chowasz smukly sztylet do czarnej skorzanej pochwy przy pasie.');
+    expect(weaponEvents()).toEqual([['weapon_state', false], ['weapon_state', false], ['weapon_state', false]]);
   });
 
   test('disconnect makes the state unknown again', () => {
