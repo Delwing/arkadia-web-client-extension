@@ -1,0 +1,32 @@
+import { test, expect } from './support/fixtures';
+import { ensureGameSocket, waitForCommandInput, pushGmcp, waitForCharacter, submitCommand, pushText, getCommandLog, resetCommandLog } from './support/mocks';
+
+test('native zapl and queue buttons share stock and cursor without consuming skipped herbs', async ({ page }) => {
+    await page.goto('/');
+    await waitForCommandInput(page);
+    await ensureGameSocket(page);
+    await pushGmcp(page, 'char.info', {name: 'QueueTester', object_num: 60020});
+    await waitForCharacter(page, 'QueueTester');
+    await submitCommand(page, '/ziola_buduj');
+    await pushText(page, 'Doliczyles sie jednej sztuki.');
+    await expect.poll(() => getCommandLog(page)).toContain('zajrzyj do 1. swojego woreczka');
+    await pushText(page, 'Rozwiazujesz na chwile rzemyk, sprawdzajac zawartosc swojego woreczka. W srodku dostrzegasz dwa zlocistopomaranczowe duze kwiaty, trzy okraglawe aromatyczne liscie i piec zoltych jasnych kwiatow.');
+    await submitCommand(page, '/zapl');
+    const popup = page.locator('.herb-window');
+    const fatigue = popup.locator('.herb-queue').filter({has: page.getByRole('button', {name: 'Zmęczenie', exact: true})});
+    await expect(fatigue.locator('li')).toHaveText(['→arnika (2) · zjedz', 'mieta (3) · powachaj']);
+    await resetCommandLog(page);
+    await fatigue.getByRole('button', {name: 'Pomiń'}).click();
+    await expect(fatigue.locator('.herb-queue__next')).toContainText('mieta (3)');
+    expect(await getCommandLog(page)).toEqual([]);
+    await fatigue.getByRole('button', {name: 'Zmęczenie', exact: true}).click();
+    await expect.poll(() => getCommandLog(page)).toContain('powachaj okraglawy aromatyczny lisc');
+    await expect(fatigue.locator('li')).toHaveText(['→arnika (2) · zjedz', 'mieta (2) · powachaj']);
+    await submitCommand(page, '/zapl zme');
+    await expect(fatigue.locator('.herb-queue__next')).toContainText('mieta (2)');
+    await submitCommand(page, '/zapl! zme');
+    await expect(fatigue.locator('.herb-queue__next')).toContainText('arnika (1)');
+    const log = await getCommandLog(page);
+    expect(log.filter(command => command.startsWith('zjedz '))).toEqual(['zjedz zlocistopomaranczowy duzy kwiat']);
+    expect(log.some(command => command.startsWith('/zapl'))).toBe(false);
+});
