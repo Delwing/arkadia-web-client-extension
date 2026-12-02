@@ -20,6 +20,10 @@
         "type": 2
       },
       {
+        "pattern": "^[ >]*Chowasz (?!sie )(.+) do (.+)\\.$",
+        "type": 1
+      },
+      {
         "pattern": "^(?!.*przez)(.+?) peka!$",
         "type": 1
       },

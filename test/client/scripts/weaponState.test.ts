@@ -73,6 +73,15 @@ describe('weapon state', () => {
     expect(weaponEvents()).toEqual([['weapon_state', false]]);
   });
 
+  test('sheathing a weapon disarms, hiding yourself does not', () => {
+    const line = (text: string) =>
+      Triggers.prototype.parseLine.call(client.Triggers, new AnsiAwareBuffer(text), 'main');
+    line('Chowasz sie najlepiej jak potrafisz.');
+    expect(weaponEvents()).toHaveLength(0);
+    line('Chowasz starozytne kosciane berlo do kunsztownego runicznego temblaka krasnoludzkiego.');
+    expect(weaponEvents()).toEqual([['weapon_state', false]]);
+  });
+
   test('disconnect makes the state unknown again', () => {
     client.sendEvent('weapon_state', false);
     client.sendEvent('client.disconnect');
