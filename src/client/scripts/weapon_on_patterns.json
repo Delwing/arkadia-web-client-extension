@@ -299,6 +299,10 @@
       {
         "pattern": "Zaciskasz dlon na srebrzystym wulkanicznym kindzale i przez chwile czujesz, jak bron wibruje od zgromadzonej w niej mocy.",
         "type": 2
+      },
+      {
+        "pattern": "^Zaciskasz dlon na .+ i przez chwile czujesz, jak .*wibruje od zgromadzonej w niej mocy\\.$",
+        "type": 1
       }
     ],
     "parents": [

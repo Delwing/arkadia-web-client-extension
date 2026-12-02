@@ -73,6 +73,15 @@ describe('weapon state', () => {
     expect(weaponEvents()).toEqual([['weapon_state', false]]);
   });
 
+  test('scepter grip and release lines toggle the state', () => {
+    const line = (text: string) =>
+      Triggers.prototype.parseLine.call(client.Triggers, new AnsiAwareBuffer(text), 'main');
+    line('Zaciskasz dlon na starozytnym koscianym berle i przez chwile czujesz, jak zamknieta w szponiastej glowicy kula wibruje od zgromadzonej w niej mocy.');
+    expect(weaponEvents()).toEqual([['weapon_state', true]]);
+    line('Czujesz nienaturalna tesknote, gdy tylko twoje palce zwalniaja chwyt na starozytnym koscianym berle.');
+    expect(weaponEvents()).toEqual([['weapon_state', true], ['weapon_state', false]]);
+  });
+
   test('sheathing into a sheath or sling disarms, hiding yourself or other items does not', () => {
     const line = (text: string) =>
       Triggers.prototype.parseLine.call(client.Triggers, new AnsiAwareBuffer(text), 'main');
