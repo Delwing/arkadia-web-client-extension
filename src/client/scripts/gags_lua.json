@@ -6762,6 +6762,10 @@
                       {
                         "pattern": "^(\\S+(?:\\s+\\S+){0,3})\\s+nie\\s+udaje\\s+sie\\s+trafic\\s+(\\S+(?:\\s+\\S+){0,3})\\s+((?:lewym|lewa|prawym|prawa)\\s+\\S+|\\S+(?:\\s+\\S+){0,3})\\.$",
                         "type": 1
+                      },
+                      {
+                        "pattern": "^.+ tna powietrze tuz przy twojej glowie\\.$",
+                        "type": 1
                       }
                     ],
                     "script": "trigger_func_skrypty_ui_gags_color_color_innych_ciosy_ktos()"
@@ -8650,10 +8654,6 @@
                       },
                       {
                         "pattern": "przecina powietrze tuz przed twoja glowa.",
-                        "type": 0
-                      },
-                      {
-                        "pattern": "tna powietrze tuz przy twojej glowie.",
                         "type": 0
                       },
                       {
