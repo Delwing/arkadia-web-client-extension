@@ -26,6 +26,8 @@ import {
     type HerbWindowMode,
 } from "./herbInventory";
 
+import { HerbQueues } from './HerbQueues';
+
 const POPUP_ID = 'popup:herb';
 
 const MODE_OPTIONS: { value: HerbWindowMode; label: string }[] = [
@@ -33,6 +35,7 @@ const MODE_OPTIONS: { value: HerbWindowMode; label: string }[] = [
     { value: 'list', label: 'Lista' },
     { value: 'effects', label: 'Efekty' },
     { value: 'catalog', label: 'Katalog' },
+    { value: 'queues', label: 'Kolejki' },
 ];
 
 const EMPTY_FILTER: HerbFilter = { query: '', group: null };
@@ -927,7 +930,7 @@ const HerbManager = () => {
             </HeaderButton>
             </>
             )}
-            <HerbCopyButton preview={previewCopy} onCopy={handleCopy} copied={copied} filterNote={copyNote} />
+            {mode !== 'queues' && <HerbCopyButton preview={previewCopy} onCopy={handleCopy} copied={copied} filterNote={copyNote} />}
             <Segmented<HerbWindowMode> size="sm" value={mode} options={MODE_OPTIONS} onChange={changeMode} />
         </>
     ), [mode, showEffects, isCompact, setShowEffects, setIsCompact, giveMode, toggleGiveMode, previewCopy, handleCopy, copied, copyNote, changeMode]);
@@ -980,7 +983,7 @@ const HerbManager = () => {
                             {error}
                         </div>
                     )}
-                    {(!emptyState || catalog) && (
+                    {mode !== 'queues' && (!emptyState || catalog) && (
                         <HerbFilterBar filter={filter} onChange={setFilter} herbIds={availableIds} herbsData={herbsData} catalog={catalog} />
                     )}
                     {mode === 'bags' && giveMode && (
@@ -1066,7 +1069,7 @@ const HerbManager = () => {
                             </div>
                         </div>
                     )}
-                    {catalog && !herbsData ? (
+                    {mode === 'queues' ? <HerbQueues /> : catalog && !herbsData ? (
                         <div className="popup-notice herb-manager-status">
                             {herbsLoading ? 'Ładowanie katalogu ziół…' : <>
                                 Nie udało się wczytać katalogu ziół.

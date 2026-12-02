@@ -21,7 +21,7 @@ Okno ma cztery tryby, przełączane w nagłówku:
 - **Efekty** - zioła pogrupowane według tego, co robią (Leczenie, Zmęczenie, Odtrutki, Odporność, Mana, Cechy…). Zioło z kilkoma efektami pojawia się w każdej swojej grupie. Skutki uboczne są oznaczone na pomarańczowo, trucizny na czerwono - grupa **Trucizny** nie ma przycisków użycia. Gwiazdka przypina grupę na górę.
 - **Katalog** - wszystkie zioła znane klientowi, także te, których nie masz. Działa bez wcześniejszego `/ziola_buduj`. Pokazuje opisy i wszystkie zapisane zastosowania, również te pomijane w skrótach. Ilości pochodzą z licznika woreczków; przy zerowym zapasie przyciski użycia są nieaktywne. Kliknij nagłówek **Ile** lub **Zioło**, aby sortować. Zastosowania wyłączone ze skrótów pozostają tylko opisem.
 
-We wszystkich trybach działa wyszukiwanie (po nazwie zioła, efekcie lub nazwie grupy - np. `kac` znajdzie zarówno `+kac`, jak i `-kac`) i filtr efektu (jeden naraz - kliknięcie aktywnego zdejmuje filtr). W trybie Woreczki niepasujące zioła są przyciemnione, ale nadal można je przeciągać.
+W trybach Woreczki, Lista, Efekty i Katalog działa wyszukiwanie (po nazwie zioła, efekcie lub nazwie grupy - np. `kac` znajdzie zarówno `+kac`, jak i `-kac`) i filtr efektu (jeden naraz - kliknięcie aktywnego zdejmuje filtr). W trybie Woreczki niepasujące zioła są przyciemnione, ale nadal można je przeciągać.
 
 Przycisk **Kopiuj** kopiuje do schowka listę posiadanych ziół (w Katalogu również zioła z zerowym zapasem); strzałka obok oferuje też listę z działaniem i podział na woreczki. Przy aktywnym filtrze kopiowane jest tylko to, co do niego pasuje.
 
@@ -35,6 +35,31 @@ Przycisk **Kopiuj** kopiuje do schowka listę posiadanych ziół (w Katalogu ró
 | `/zi akcja ziolo ilosc` | Wyjmij wskazaną liczbę zioła i wykonaj akcję |
 | `/z_akcja ziolo` | Alternatywa dla `/zi` - np. `/z_zjedz deliona` |
 | `/z_akcja ziolo ilosc` | Alternatywa dla `/zi` z ilością - np. `/z_przyloz lawenda 3` |
+
+## Kolejkowe stosowanie ziół
+
+| Komenda | Opis |
+|---------|------|
+| `/zapl` | Otwórz widok **Kolejki** w oknie Zioła |
+| `/zapl zme` | Zastosuj jedno kolejne zioło na zmęczenie (bez deliony) |
+| `/zapl kon` | Zastosuj jedno kolejne zioło na kondycję |
+| `/zapl man` | Zastosuj jedno kolejne zioło na manę |
+| `/zapl! zme` / `/zapl! kon` / `/zapl! man` | Resetuj wybraną kolejkę do początku |
+| `/zapl!` | Resetuj wszystkie trzy kolejki |
+
+Każda kolejka ma osobny wskaźnik. Dostępne zioła są zawsze wyświetlane
+alfabetycznie, z aktualną ilością i sposobem użycia; strzałka wyróżnia następne.
+Po ostatnim ziole kolejka wraca do pierwszego. Wyczerpane zioła wypadają,
+a po uzupełnieniu zapasu wracają na swoje miejsce. **Pomiń** przesuwa wskaźnik
+bez pobierania zioła, a **Reset** wraca do początku. Przeliczenie woreczków nie
+resetuje kolejności; zmiana postaci i przeładowanie klienta zaczynają ją od nowa.
+
+Kolejka używa danych z `/ziola_buduj` oraz ustawionych komend przed i po użyciu
+zioła. Nie wybiera zastosowań wyłączonych ze skrótów ani oznaczonych jako
+trucizna. Podobnie jak `/zi`, wysyła pobranie i zastosowanie na podstawie licznika,
+bez potwierdzania skuteczności odpowiedzią gry. Nie uruchamia automatycznej serii:
+jedno wywołanie to jedna sztuka. Kolejne wywołanie podczas przygotowywania
+poprzedniego jest odrzucane.
 
 ## Leczenie
 

@@ -1,3 +1,5 @@
+import type { HerbApplicationKind, HerbApplicationState } from '@modules/data/herbApplicationQueue.ts';
+
 export interface HerbBagState {
     herbs: Record<string, number>;
     condition?: number;
@@ -84,6 +86,10 @@ export interface HerbGiveResult {
 }
 
 export interface HerbManagerApi {
+    getApplicationState(): HerbApplicationState;
+    applyNext(kind: HerbApplicationKind): Promise<void>;
+    skipApplication(kind: HerbApplicationKind): void;
+    resetApplication(kind?: HerbApplicationKind): void;
     getBags(): HerbBagsState;
     setBags(bags: HerbBagsState): void;
     take(herbId: string, amount: number, fromBag?: number): Promise<number>;

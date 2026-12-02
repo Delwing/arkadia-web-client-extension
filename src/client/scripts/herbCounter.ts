@@ -17,6 +17,8 @@ import { characterStorage } from "@modules/core/storage";
 import { defaultSettings } from "@modules/core/defaultSettings";
 import { getUiPort } from "@client/ports";
 
+import { applicationEntries, nextApplication, HERB_APPLICATION_KINDS, HERB_APPLICATION_LABELS, type HerbApplicationKind, type HerbApplicationState } from '@modules/data/herbApplicationQueue.ts';
+
 const headerColor = createColorFormat('#8470ff')
 const WHITE = createColorFormat('#ffffff');
 const STORAGE_KEY = "herb_counts";
@@ -35,6 +37,10 @@ export default async function initHerbCounter(client: Client, aliases?: { patter
     });
     let storedBags: HerbBagsState = {};
     let currentBagForEvaluation = 1;
+    let applicationBusy = false;
+    let applicationGeneration = 0;
+    let applicationCursors: Partial<Record<HerbApplicationKind, string>> = {};
+    const applicationChanged = () => client.sendEvent('herbApplicationChanged');
 
     const ensureBagState = (bagNumber: number): HerbBagState => {
         let bag = storedBags[bagNumber];
@@ -54,10 +60,12 @@ export default async function initHerbCounter(client: Client, aliases?: { patter
         characterStorage.set(STORAGE_KEY, snapshot);
         client.sendEvent('herbCounts', structuredClone(snapshot));
         storedBags = snapshot;
+        applicationChanged();
     };
 
     const broadcastBags = () => {
         client.sendEvent('herbCounts', structuredClone(storedBags));
+        applicationChanged();
     };
 
     const requestBagsIfNeeded = () => {
@@ -103,6 +111,7 @@ export default async function initHerbCounter(client: Client, aliases?: { patter
             if (!loading) {
                 loading = loadHerbs().then(data => {
                     herbs = data;
+                    applicationChanged();
                 }).finally(() => {
                     loading = null;
                 });
@@ -452,6 +461,7 @@ export default async function initHerbCounter(client: Client, aliases?: { patter
         awaiting = false;
         left = 0;
         currentBag = 0;
+        applicationChanged();
         Object.keys(totals).forEach(k => delete totals[k]);
         Object.keys(bagTotals).forEach(k => delete bagTotals[Number(k)]);
     }
@@ -562,11 +572,12 @@ export default async function initHerbCounter(client: Client, aliases?: { patter
     });
 
     async function start() {
-        if (awaiting) {
+        if (awaiting || applicationBusy) {
             client.sendEvent('herbs.build.failed', {reason: 'busy'});
             return;
         }
         awaiting = true;
+        applicationChanged();
         const generation = ++buildGeneration;
         buildTimeout = setTimeout(() => failBuild('timeout'), 30000);
         try {
@@ -591,7 +602,13 @@ export default async function initHerbCounter(client: Client, aliases?: { patter
         return line;
     });
     client.on('client.disconnect', () => failBuild('disconnected'));
-    characterStorage.onCharacterChange(() => failBuild('character-changed'));
+    characterStorage.onCharacterChange(() => {
+        failBuild('character-changed');
+        applicationGeneration++;
+        applicationCursors = {};
+        applicationChanged();
+    });
+    client.on('client.disconnect', () => { applicationGeneration++; });
 
     /**
      * Puts the herbs carried loose into the own bags, first bag first: counts
@@ -599,12 +616,13 @@ export default async function initHerbCounter(client: Client, aliases?: { patter
      * goes on to the next. The bags are counted again afterwards.
      */
     function pack() {
-        if (awaiting) {
+        if (awaiting || applicationBusy) {
             client.println('Trwa liczenie ziol, sprobuj za chwile.');
             return;
         }
         clearTimeout(packTimeout);
-        packTimeout = setTimeout(() => { packTimeout = undefined; }, 10000);
+        packTimeout = setTimeout(() => { packTimeout = undefined; applicationChanged(); }, 10000);
+        applicationChanged();
         client.sendCommand('policz swoje woreczki');
     }
 
@@ -630,8 +648,9 @@ export default async function initHerbCounter(client: Client, aliases?: { patter
         client.sendCommand('ocen wszystkie woreczki');
     }
 
-    async function take(herb: string, amount: number, fromBag?: number): Promise<number> {
+    async function take(herb: string, amount: number, fromBag?: number, generation?: number): Promise<number> {
         await ensureData();
+        if (generation !== undefined && generation !== applicationGeneration) return 0;
         if (amount <= 0) {
             return 0;
         }
@@ -816,7 +835,75 @@ export default async function initHerbCounter(client: Client, aliases?: { patter
         persistBags();
     }
 
+    function getApplicationState(): HerbApplicationState {
+        const counts: Record<string, number> = {};
+        Object.values(storedBags).forEach(bag => Object.entries(bag.herbs).forEach(([id, count]) => {
+            counts[id] = (counts[id] ?? 0) + count;
+        }));
+        return {
+            busy: applicationBusy || awaiting || !!packTimeout,
+            queues: HERB_APPLICATION_KINDS.map(kind => {
+                const entries = applicationEntries(kind, herbs, counts);
+                return { kind, entries, next: nextApplication(entries, applicationCursors[kind])?.herbId ?? null };
+            }),
+        };
+    }
+
+    function skipApplication(kind: HerbApplicationKind) {
+        if (getApplicationState().busy) return;
+        const queue = getApplicationState().queues.find(queue => queue.kind === kind)!;
+        if (queue.next) applicationCursors[kind] = queue.next;
+        applicationChanged();
+    }
+
+    function resetApplication(kind?: HerbApplicationKind) {
+        if (getApplicationState().busy) return;
+        if (kind) delete applicationCursors[kind];
+        else applicationCursors = {};
+        applicationChanged();
+    }
+
+    async function applyNext(kind: HerbApplicationKind) {
+        if (getApplicationState().busy) {
+            client.println('Trwa operacja na ziołach. Poczekaj na jej zakończenie.');
+            return;
+        }
+        applicationBusy = true;
+        const generation = applicationGeneration;
+        applicationChanged();
+        try {
+            await ensureData();
+            if (generation !== applicationGeneration) return;
+            const queue = getApplicationState().queues.find(queue => queue.kind === kind)!;
+            const entry = queue.entries.find(entry => entry.herbId === queue.next);
+            if (!entry) {
+                client.println(`Brak ziół w kolejce: ${HERB_APPLICATION_LABELS[kind]}. Sprawdź woreczki przez /ziola_buduj.`);
+                return;
+            }
+            preUseCommands.forEach(cmd => client.sendCommand(cmd));
+            try {
+                const taken = await take(entry.herbId, 1, undefined, generation);
+                if (generation !== applicationGeneration || taken !== 1) return;
+                const form = getHerbCase(entry.herbId, 1, herbs);
+                client.sendCommand(`${entry.action} ${form}`);
+                applicationCursors[kind] = entry.herbId;
+                client.println(`${HERB_APPLICATION_LABELS[kind]}: ${entry.herbId} · ${entry.action}`);
+            } finally {
+                if (generation === applicationGeneration) postUseCommands.forEach(cmd => client.sendCommand(cmd));
+            }
+        } catch {
+            client.println('Nie udało się zastosować zioła. Sprawdź woreczki przez /ziola_buduj.');
+        } finally {
+            applicationBusy = false;
+            applicationChanged();
+        }
+    }
+
     const herbManagerApi: HerbManagerApi = {
+        getApplicationState,
+        applyNext,
+        skipApplication,
+        resetApplication,
         getBags: cloneBags,
         setBags,
         take,
@@ -942,6 +1029,20 @@ export default async function initHerbCounter(client: Client, aliases?: { patter
             pattern: /^\/ziola_daj ([A-Za-z0-9@]+) ([a-z_]+)$/,
             callback: (m: RegExpMatchArray) =>
                 giveHerb(m[1], m[2].toLowerCase(), 1)
+        });
+
+        aliases.push({
+            pattern: /^\/zapl(?: (zme|kon|man))?$/,
+            callback: (m: RegExpMatchArray) => m[1]
+                ? applyNext(m[1] as HerbApplicationKind)
+                : client.sendEvent('herbManagerOpen', {mode: 'queues'}),
+        });
+        aliases.push({
+            pattern: /^\/zapl!(?: (zme|kon|man))?$/,
+            callback: (m: RegExpMatchArray) => {
+                resetApplication(m[1] as HerbApplicationKind | undefined);
+                client.sendEvent('herbManagerOpen', {mode: 'queues'});
+            },
         });
 
         let pendingPutDown: { bag: number; time: number } | null = null;
