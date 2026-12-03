@@ -36,6 +36,9 @@ const test = base.extend({
             // Desktop profiles get the layout manager switched on once, on first
             // boot. Tests expect the stock layout unless they turn it on themselves.
             localStorage.setItem('layoutManagerDefaultApplied', '1');
+            // Every spec starts on an empty profile: without this the first-run
+            // wizard opens over the page.
+            localStorage.setItem('firstRunDone', '1');
         });
 
         // Install mock Firebase

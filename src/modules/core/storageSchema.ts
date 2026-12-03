@@ -138,6 +138,12 @@ export interface GlobalStorageSchema {
      * migration moves unscoped character keys under the character prefix.
      */
     plugin_global_data: Record<string, Record<string, unknown>>;
+    /**
+     * Postępy read from a Mudlet profile before the character ever logged in
+     * here (the first-run wizard), by lower-case character name. Merged into
+     * that character's counter at its first login. See @modules/data/pendingImproveImport.
+     */
+    pending_improve_import: Record<string, { date: string; count: number }[]>;
 }
 
 /**
@@ -253,4 +259,5 @@ export const globalStorageKeys = [
     'crowdCredentials',
     'crowdCredentialsRetired',
     'plugin_global_data',
+    'pending_improve_import',
 ] as const satisfies readonly (keyof GlobalStorageSchema)[];

@@ -33,6 +33,9 @@ import './themes/forged/buttons.css'
 import './themes/forged/footer.css'
 import './themes/forged/output.css'
 import './themes/forged/login.css'
+// Whether this browser had no client data at all, for the first-run wizard:
+// read before the code below writes the layout default.
+import {markFirstRunDone, shouldOfferFirstRun} from "./firstRun/firstRunProfile";
 import mudClient from "./MudClient.ts";
 import {
     DEFAULT_SESSION_PROXY_URL,
@@ -188,6 +191,13 @@ document.addEventListener('DOMContentLoaded', () => {
     // live preview applies it again while open; it mounts on first use, so it is
     // not what applies it at start-up.
     applyUiSettings(loadUiSettings());
+
+    // A browser with no client data: the first-run wizard, once. Marked at
+    // opening, so a reload in the middle (a restore reloads) does not bring it back.
+    if (shouldOfferFirstRun()) {
+        markFirstRunDone();
+        openWindow('firstRun');
+    }
 });
 
 window.client = mudClient;

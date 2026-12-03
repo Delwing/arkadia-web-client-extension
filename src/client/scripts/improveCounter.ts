@@ -1,6 +1,7 @@
 import Client from "../Client";
 import {colorString, createColorFormat} from "@client/Colors.ts";
-import {characterStorage} from "@modules/core/storage";
+import {characterStorage, globalStorage} from "@modules/core/storage";
+import {takePendingImproveImport} from "@modules/data/pendingImproveImport.ts";
 import {AnsiAwareBuffer} from "@client/ansi/FormatState";
 import eventBus from "@modules/core/eventBus";
 import {getKillData} from "./kill";
@@ -228,6 +229,12 @@ export default class ImproveCounter extends BaseCounter {
         });
 
         getHostPort().onUnload(this.persist);
+
+        // Postępy the first-run wizard read from Mudlet before this character
+        // ever logged in here: merged the first time it is the current one.
+        this.applyPendingImport(characterStorage.getCharacter());
+        characterStorage.onCharacterChange((character) => this.applyPendingImport(character));
+        globalStorage.onChange("pending_improve_import", () => this.applyPendingImport(characterStorage.getCharacter()));
 
         this.client.on("gmcp.char.state", (state) => {
             if (typeof state.form === "number") {
@@ -669,6 +676,21 @@ export default class ImproveCounter extends BaseCounter {
         this.client.println(
             colorString("Dodano dane demo do postepy2.", SECTION_COLOR)
         );
+    }
+
+    private applyPendingImport(character: string | null) {
+        if (!character) return;
+        const entries = takePendingImproveImport(character);
+        if (!entries?.length) return;
+        // From storage, not memory: a switch to a character with nothing stored
+        // yet fires no change, and leaves the previous character's days loaded.
+        this.loadLifetime(characterStorage.get('improve_counter_lifetime') ?? {});
+        this.lifetimeLoaded = true;
+        this.mergeLifetimeData(entries, 'max');
+        this.client.println(colorString(
+            `\tZaimportowano postepy z Mudleta: ${entries.length} dni (${entries.reduce((s, e) => s + e.count, 0)} postepow).`,
+            SECTION_COLOR,
+        ));
     }
 
     mergeLifetimeData(entries: { date: string; count: number }[], mode: MergeMode = 'max') {

@@ -18,16 +18,19 @@ import { isHelperSupported } from "../helperDownload";
 import { openWindow } from "../modals/pageWindows";
 import { LocationShareQr } from "../locationShare/LocationShareQr";
 import { StorageReport } from "../storage/StorageReport";
+import { FirstRunWizard, FIRST_RUN_MODAL_ID, type FirstRunConnection } from "../firstRun/FirstRunWizard";
 
 /**
  * The page-level windows, opened by id through src/web/modals/appModal.ts. Each
  * keeps the ids its content and the tests look for (`#settings-root`,
  * `#binds-options`…). The log viewer's window is LogsWindow.
  */
-export function AppModals() {
+export function AppModals({ connectionMode }: { connectionMode: FirstRunConnection }) {
     const { client, helperConnection } = useAppServices();
     // Klawisze portals its keymap toolbar into the header; the slot exists only once rendered.
     const [bindsHeaderSlot, setBindsHeaderSlot] = useState<HTMLDivElement | null>(null);
+    // The wizard's step marks, likewise.
+    const [firstRunHeaderSlot, setFirstRunHeaderSlot] = useState<HTMLDivElement | null>(null);
 
     useEffect(() => {
         // The map's "Dodaj skrót" and "Notatka" (and /notatka) open Miejsca on that room.
@@ -162,6 +165,19 @@ export function AppModals() {
 
             <AppModalShell id="storage-modal" title="Pamięć przeglądarki" dialogClassName="app-modal__dialog--lg">
                 <ErrorBoundary name="StorageReport"><StorageReport /></ErrorBoundary>
+            </AppModalShell>
+
+            {/* Pierwsze uruchomienie: opened at start on a browser with no client data, and from Ustawienia › Inne. */}
+            <AppModalShell
+                id={FIRST_RUN_MODAL_ID}
+                title="Pierwsze uruchomienie"
+                dialogClassName="app-modal__dialog--first-run"
+                bodyClassName="app-modal__body--panel"
+                headerSlot={{ id: "first-run-header-slot", ref: setFirstRunHeaderSlot }}
+            >
+                <ErrorBoundary name="FirstRunWizard">
+                    <FirstRunWizard connection={connectionMode} headerSlot={firstRunHeaderSlot} />
+                </ErrorBoundary>
             </AppModalShell>
         </>
     );

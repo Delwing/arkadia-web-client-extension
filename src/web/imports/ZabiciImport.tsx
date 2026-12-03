@@ -1,10 +1,10 @@
 import { useState } from "react";
 import { mergeImportedKills, type KillMergeMode } from "@client/scripts/killLifetimeStorage.ts";
 import { characterStorage } from "@modules/core/storage";
-import type { KillDbEntry, KillDbResult } from "@modules/data/killDbImport.shared";
+import type { KillDbEntry } from "@modules/data/killDbImport.shared";
 import { Check, Field, Select } from "@web-ui/primitives/index.ts";
 import { collectCharacters } from "@web/options/export/characterKeys.ts";
-import { parseInWorker } from "./parseInWorker";
+import { parseKillDb } from "./mudletParsers";
 import { ImportActions, ImportRow, type ImportResult } from "./ImportRow";
 import { localCharacter } from "./localCharacter";
 
@@ -31,10 +31,7 @@ export default function ZabiciImport() {
         setResult(null);
         setPreview(null);
         try {
-            const parsed = await parseInWorker<KillDbResult>(
-                () => new Worker(new URL("@modules/data/killDbImport.worker.ts", import.meta.url), { type: "module" }),
-                await file.arrayBuffer(),
-            );
+            const parsed = await parseKillDb(file);
             if (parsed.characters.length === 0) {
                 setResult({ kind: "error", message: "Baza nie zawiera żadnych zabitych." });
             } else {

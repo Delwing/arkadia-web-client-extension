@@ -1,5 +1,7 @@
 import type { UiSettings } from "../../uiSettingsCore";
 import { CheckboxRow, SelectField, SettingsSection } from "../fields";
+import { Button } from "@web-ui/primitives/index.ts";
+import { openWindow } from "@web/modals/pageWindows.ts";
 
 // Seconds between latency pings on offer; 0 turns them off.
 const PING_INTERVALS = [3, 10, 30, 60, 0];
@@ -35,6 +37,12 @@ export function OtherSection({ draft, update }: OtherSectionsProps) {
                 <option value="off">Wyłączony</option>
                 <option value="verify">Weryfikacja (diagnostyka, błędy w konsoli)</option>
             </SelectField>
+            <div className="popup-field">
+                <div className="popup-inline">
+                    <Button size="sm" id="ui-first-run-wizard" onClick={() => openWindow("firstRun")}>Kreator pierwszego uruchomienia</Button>
+                </div>
+                <div className="popup-field__hint">Import z Mudleta, przywracanie danych, motyw i połączenie, w kilku krokach.</div>
+            </div>
         </SettingsSection>
     );
 }

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import type { MultibindImportRow, ParsedMultibindDatabase } from "@web/options/multibindImport.shared.ts";
+import type { MultibindImportRow } from "@web/options/multibindImport.shared.ts";
 import {
     replaceAll as replaceMultibinds,
     subscribe as subscribeMultibinds,
@@ -7,7 +7,7 @@ import {
     type StoredMultibindRecord,
 } from "@web/dataStores/multibindStore.ts";
 import { Button, Check, Field, Notice, Select } from "@web-ui/primitives/index.ts";
-import { parseInWorker } from "./parseInWorker";
+import { parseMultibindDb } from "./mudletParsers";
 import { ImportActions, ImportRow, type ImportResult } from "./ImportRow";
 
 type ConflictPolicy = 'keep-last' | 'keep-first' | 'skip-conflicts';
@@ -127,10 +127,7 @@ export default function MultibindImport() {
         setImportData(null);
         setImportCancelled(false);
         try {
-            const parsed = await parseInWorker<ParsedMultibindDatabase>(
-                () => new Worker(new URL('../options/multibindImport.worker.ts', import.meta.url), { type: 'module' }),
-                await file.arrayBuffer(),
-            );
+            const parsed = await parseMultibindDb(file);
             setImportData({ fileName: file.name, rows: parsed.rows, totalRows: parsed.totalRows, invalidRows: parsed.invalidRows });
             setConflictPolicy('keep-last');
             setOverwriteExisting(true);

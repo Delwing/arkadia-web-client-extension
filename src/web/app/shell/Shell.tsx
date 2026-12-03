@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef } from "react";
+import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import CommandLine, { type CommandLineDeps } from "@web/commandInput/CommandLine.tsx";
 import { AuthOverlay, type AuthOverlayProps } from "@web/auth/AuthOverlay.tsx";
 import type { ToastStackProps } from "@web/notifications/ToastStack.tsx";
@@ -34,6 +34,16 @@ export function Shell({ commandLine, auth, toasts, mapLoad }: ShellProps) {
     const mainRef = useRef<HTMLDivElement>(null);
     const contentAreaRef = useRef<HTMLDivElement>(null);
     const recordingRef = useRef<HTMLButtonElement>(null);
+    // The login card reads the connection mode once; a change made elsewhere
+    // (the first-run wizard) mounts it again so it shows the new one.
+    const [authEpoch, setAuthEpoch] = useState(0);
+    const connectionMode = useMemo(() => ({
+        get: auth.getProxyMode,
+        set: (mode: Parameters<typeof auth.proxyControls.onModeChange>[0]) => {
+            auth.proxyControls.onModeChange(mode);
+            setAuthEpoch((n) => n + 1);
+        },
+    }), [auth]);
 
     // Here, not in a child: a child's layout effect runs before this element's
     // refs are set, and the lists go between two of its children.
@@ -68,7 +78,7 @@ export function Shell({ commandLine, auth, toasts, mapLoad }: ShellProps) {
             <ErrorBoundary name="RecordingStopButton"><RecordingStopButton ref={recordingRef} /></ErrorBoundary>
 
             <span id="content-width-measure" style={{ visibility: "hidden", position: "absolute", whiteSpace: "pre" }}>M</span>
-            <ErrorBoundary name="AppModals"><AppModals /></ErrorBoundary>
+            <ErrorBoundary name="AppModals"><AppModals connectionMode={connectionMode} /></ErrorBoundary>
             {/* Command line (history, field, microphone, send, the menu). */}
             <div id="command-line-root" style={{ display: "contents" }}>
                 <ErrorBoundary name="CommandLine"><CommandLine deps={commandLine} /></ErrorBoundary>
@@ -80,7 +90,7 @@ export function Shell({ commandLine, auth, toasts, mapLoad }: ShellProps) {
             <div id="layout-right-dock-host"></div>
 
             {/* Logowanie: #auth-overlay and the ids password managers recognise. */}
-            <ErrorBoundary name="AuthOverlay"><AuthOverlay {...auth} /></ErrorBoundary>
+            <ErrorBoundary name="AuthOverlay"><AuthOverlay key={authEpoch} {...auth} /></ErrorBoundary>
 
             {/* Logi, the log browser's window. */}
             <ErrorBoundary name="LogsWindow"><LogsWindow /></ErrorBoundary>

@@ -16,7 +16,8 @@ export type PageWindow =
     | "helper"
     | "locationShare"
     | "logs"
-    | "storage";
+    | "storage"
+    | "firstRun";
 
 const IDS: Record<PageWindow, string> = {
     settings: "settings-modal",
@@ -30,6 +31,7 @@ const IDS: Record<PageWindow, string> = {
     locationShare: "location-share-modal",
     logs: "logs-modal",
     storage: "storage-modal",
+    firstRun: "first-run-modal",
 };
 
 /** The windows a jump elsewhere (a room on the map, a recording to play) closes. */

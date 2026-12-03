@@ -19,8 +19,10 @@
 body.theme-forged.auth-open #main-container {
   visibility: hidden;
 }
-/* The login lives inside it, and takes its visibility back. */
-body.theme-forged.auth-open #auth-overlay {
+/* The login lives inside it, and takes its visibility back; so do the page's
+   windows (the first-run wizard, Ustawienia), which open over the login. */
+body.theme-forged.auth-open #auth-overlay,
+body.theme-forged.auth-open #main-container .app-modal {
   visibility: visible;
 }
 body.theme-forged.auth-open :is(.desktop-buttons-container, .mobile-direction-buttons, .mobile-command-radial) {

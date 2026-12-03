@@ -1,9 +1,10 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { mergeLifetimeData, type MergeMode } from "@client/scripts/improveCounter.ts";
-import { characterStorage } from "@modules/core/storage";
+import { characterStorage, globalStorage } from "@modules/core/storage";
+import { discardPendingImproveImports, getPendingImproveImports } from "@modules/data/pendingImproveImport.ts";
 import type { ImproveDbResult } from "@modules/data/improveDbImport.shared";
-import { Field, Select } from "@web-ui/primitives/index.ts";
-import { parseInWorker } from "./parseInWorker";
+import { Button, Field, Notice, Select } from "@web-ui/primitives/index.ts";
+import { parseImproveDb } from "./mudletParsers";
 import { ImportActions, ImportRow, type ImportResult } from "./ImportRow";
 
 export default function PostepyImport() {
@@ -11,16 +12,16 @@ export default function PostepyImport() {
     const [preview, setPreview] = useState<{ parsed: ImproveDbResult; selected: string; mode: MergeMode } | null>(null);
     const [result, setResult] = useState<ImportResult>(null);
     const current = characterStorage.getCharacter();
+    // Days the first-run wizard parked for characters that have not logged in yet.
+    const [waiting, setWaiting] = useState(() => Object.keys(getPendingImproveImports()));
+    useEffect(() => globalStorage.onChange("pending_improve_import", (value) => setWaiting(Object.keys(value ?? {}))), []);
 
     const onFile = async (file: File) => {
         setBusy(true);
         setResult(null);
         setPreview(null);
         try {
-            const parsed = await parseInWorker<ImproveDbResult>(
-                () => new Worker(new URL("@modules/data/improveDbImport.worker.ts", import.meta.url), { type: "module" }),
-                await file.arrayBuffer(),
-            );
+            const parsed = await parseImproveDb(file);
             if (parsed.characters.length === 0) {
                 setResult({ kind: "error", message: "Baza nie zawiera żadnych danych." });
             } else {
@@ -64,6 +65,12 @@ export default function PostepyImport() {
             result={result}
             onDismiss={() => setResult(null)}
         >
+            {waiting.length > 0 && !preview && (
+                <Notice className="import-row__waiting">
+                    Czekają postępy z Mudleta dla: <b>{waiting.join(", ")}</b>. Trafią do licznika przy pierwszym logowaniu tej postaci.{" "}
+                    <Button size="sm" variant="ghost" id="import-postepy-discard" onClick={() => discardPendingImproveImports()}>Odrzuć</Button>
+                </Notice>
+            )}
             {preview && (
                 <>
                     <div className="settings-fields-row">

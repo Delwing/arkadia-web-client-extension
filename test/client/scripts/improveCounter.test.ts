@@ -4,6 +4,7 @@ import Triggers from '@client/Triggers';
 import { colorString, createColorFormat } from '@client/Colors.ts';
 import { EventEmitter } from 'events';
 import { characterStorage } from '@modules/core/storage';
+import { addPendingImproveImports, getPendingImproveImports } from '@modules/data/pendingImproveImport';
 import { AnsiAwareBuffer } from '@client/ansi/FormatState';
 import eventBus from '@modules/core/eventBus';
 import { mergeImproveSessions, mergeLifeCounts } from '@shared/improveProgress';
@@ -284,6 +285,39 @@ describe('improve counter', () => {
     showLifetime();
     const printed = client.print.mock.calls[0][0]?.text;
     expect(printed).toMatch(/WSZYSTKICH DO TEJ PORY: 0 postepow/);
+  });
+
+  describe('postępy waiting from the first-run wizard', () => {
+    const lifetimeOf = (name: string) => JSON.parse(localStorage.getItem(`${name}:improve_counter_lifetime`) ?? '{}').entries;
+
+    test('are merged when their character logs in, and only then', () => {
+      addPendingImproveImports({ Nowy: [{ date: '2024/5/9', count: 3 }], Inny: [{ date: '2024/5/9', count: 7 }] });
+      expect(lifetimeOf('nowy')).toBeUndefined();
+
+      characterStorage.setCharacter('nowy');
+
+      expect(lifetimeOf('nowy')).toEqual([{ date: '2024/5/9', count: 3 }]);
+      expect(Object.keys(getPendingImproveImports()), 'the other character keeps waiting').toEqual(['inny']);
+      expect(lifetimeOf('inny')).toBeUndefined();
+    });
+
+    test('raise a day the character already has to the imported count', () => {
+      characterStorage.setCharacter('stary');
+      characterStorage.set('improve_counter_lifetime', { entries: [{ date: '2024/5/9', count: 2 }, { date: '2024/5/10', count: 1 }] });
+      characterStorage.setCharacter('ktos');
+
+      addPendingImproveImports({ Stary: [{ date: '2024/5/9', count: 5 }] });
+      characterStorage.setCharacter('stary');
+
+      expect(lifetimeOf('stary')).toEqual([{ date: '2024/5/9', count: 5 }, { date: '2024/5/10', count: 1 }]);
+      expect(getPendingImproveImports()).toEqual({});
+    });
+
+    test('for the character already playing are merged at once', () => {
+      characterStorage.setCharacter('gracz');
+      addPendingImproveImports({ Gracz: [{ date: '2024/5/9', count: 4 }] });
+      expect(lifetimeOf('gracz')).toEqual([{ date: '2024/5/9', count: 4 }]);
+    });
   });
 
   test('does not re-add improvements when reconnecting with same object number', () => {

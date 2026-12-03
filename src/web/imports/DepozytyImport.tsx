@@ -1,10 +1,10 @@
 import { useState } from "react";
 import { mergeImportedDeposits, type DepositMergeMode } from "@client/scripts/deposits.ts";
 import { characterStorage } from "@modules/core/storage";
-import type { DepositDbEntry, DepositDbResult } from "@modules/data/depositDbImport.shared";
+import type { DepositDbEntry } from "@modules/data/depositDbImport.shared";
 import { Check, Field, Select } from "@web-ui/primitives/index.ts";
 import { collectCharacters } from "@web/options/export/characterKeys.ts";
-import { parseInWorker } from "./parseInWorker";
+import { parseDepositDb } from "./mudletParsers";
 import { ImportActions, ImportRow, type ImportResult } from "./ImportRow";
 import { localCharacter } from "./localCharacter";
 
@@ -34,10 +34,7 @@ export default function DepozytyImport() {
         setResult(null);
         setPreview(null);
         try {
-            const parsed = await parseInWorker<DepositDbResult>(
-                () => new Worker(new URL("@modules/data/depositDbImport.worker.ts", import.meta.url), { type: "module" }),
-                await file.arrayBuffer(),
-            );
+            const parsed = await parseDepositDb(file);
             if (parsed.characters.length === 0) {
                 setResult({ kind: "error", message: "Baza nie zawiera żadnych depozytów." });
             } else {

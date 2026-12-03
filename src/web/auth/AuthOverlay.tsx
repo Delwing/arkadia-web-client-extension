@@ -96,6 +96,8 @@ export function AuthOverlay({ proxyControls, getProxyMode, onDismissed }: AuthOv
     useEffect(() => {
         const onKeyDown = (e: KeyboardEvent) => {
             const { authClosed, connected, playback } = connection.getState();
+            // Escape in a window over the card (Ustawienia, the first-run wizard) is that window's.
+            if (e.target instanceof Element && e.target.closest(".app-modal")) return;
             if (e.key === "Escape" && !authClosed && !connected && !playback) dismissRef.current();
         };
         document.addEventListener("keydown", onKeyDown);
@@ -238,6 +240,7 @@ export function AuthOverlay({ proxyControls, getProxyMode, onDismissed }: AuthOv
                     <ErrorBoundary name="ProxyControls">
                         <ProxyControls
                             {...proxyControls}
+                            initialMode={proxyMode}
                             onModeChange={(mode) => { setProxyMode(mode); proxyControls.onModeChange(mode); }}
                             onUseProxy={(url) => { proxyControls.onUseProxy(url); setProxyMode(getProxyMode()); }}
                             onBlockedChange={setBlocked}
