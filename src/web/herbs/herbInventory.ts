@@ -2,7 +2,7 @@ import type { HerbBagsState } from '@client/types/herbs.ts';
 import { getBindableUses, isHerbSmokable, type HerbsData } from '@modules/data/dataStores/herbsStore.ts';
 import { HERB_EFFECT_GROUPS, cleanHerbEffect, herbGroupKeys } from '@modules/data/herbEffects.ts';
 
-export type HerbWindowMode = 'bags' | 'list' | 'effects' | 'catalog';
+export type HerbWindowMode = 'bags' | 'list' | 'effects' | 'catalog' | 'queues';
 
 /** All known herbs, including entries with no recorded uses or no description. */
 export function herbCatalogIds(data: HerbsData | null): string[] {

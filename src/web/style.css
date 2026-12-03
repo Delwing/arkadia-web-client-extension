@@ -5259,3 +5259,11 @@ select.popup-input.popup-input--control.is-warning {
 .storage-report__group .storage-report__share {
   text-align: right;
 }
+
+/* Herb rotation keeps its list in A–Z order; only the marker moves. */
+.herb-queue { padding: 0.75rem; margin-block: 0.75rem; border: 1px solid var(--popup-border-subtle); border-radius: 6px; }
+.herb-queue__actions { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+.herb-queue__entries { list-style: none; padding: 0; margin: 0.5rem 0 0; }
+.herb-queue__entries li { padding: 0.3rem; }
+.herb-queue__marker { display: inline-block; width: 1.5em; }
+.herb-queue__next { color: var(--popup-success); font-weight: bold; background: var(--popup-success-bg); border-radius: 4px; }

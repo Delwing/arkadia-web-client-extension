@@ -137,6 +137,10 @@ function extractPatterns(obj) {
 }
 
 function processNode(node) {
+    // Mudlet skips a disabled trigger together with everything under it.
+    if (node.$ && node.$.isActive === 'no') {
+        return null;
+    }
     const name = node.name || '';
     const patterns = extractPatterns(node);
     const scriptNode = node.script;

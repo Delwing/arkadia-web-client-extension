@@ -26,6 +26,8 @@ import {
     type HerbWindowMode,
 } from "./herbInventory";
 
+import { HerbQueues } from './HerbQueues';
+
 const POPUP_ID = 'popup:herb';
 
 const MODE_OPTIONS: { value: HerbWindowMode; label: string }[] = [
@@ -33,6 +35,7 @@ const MODE_OPTIONS: { value: HerbWindowMode; label: string }[] = [
     { value: 'list', label: 'Lista' },
     { value: 'effects', label: 'Efekty' },
     { value: 'catalog', label: 'Katalog' },
+    { value: 'queues', label: 'Kolejki' },
 ];
 
 const EMPTY_FILTER: HerbFilter = { query: '', group: null };
@@ -111,10 +114,19 @@ const getConditionVariant = (value: number): "good" | "warn" | "bad" => {
     return "bad";
 };
 
-const buildBags = (source: HerbCounts, allocateId: () => string): HerbBag[] => {
+// Stacks keep their instance ids across rebuilds (same bag, same herb), so a
+// count refresh landing mid-drag doesn't point the dragged id at another stack.
+const buildBags = (source: HerbCounts, allocateId: () => string, previous: HerbBag[] = []): HerbBag[] => {
     if (!source) {
         return [];
     }
+    const previousIds = new Map<string, string>();
+    previous.forEach(bag => bag.items.forEach(item => {
+        const key = `${bag.bagNumber}:${item.herbId}`;
+        if (!item.isSplit || !previousIds.has(key)) {
+            previousIds.set(key, item.instanceId);
+        }
+    }));
     const entries = Object.entries(source);
     return entries
         .map(([key, contents]) => {
@@ -129,7 +141,7 @@ const buildBags = (source: HerbCounts, allocateId: () => string): HerbBag[] => {
                 .map(([herbId, count]) => ({
                     herbId,
                     count,
-                    instanceId: allocateId(),
+                    instanceId: previousIds.get(`${bagNumber}:${herbId}`) ?? allocateId(),
                 }))
                 .sort((a, b) => a.herbId.localeCompare(b.herbId));
             const condition = typeof bagState?.condition === "number" ? bagState.condition : undefined;
@@ -311,10 +323,10 @@ const getHerbStyle = (herbId: string): HerbPillStyle => {
 const HerbManager = () => {
     const idCounter = useRef(0);
     const nextInstanceId = () => `stack-${idCounter.current++}`;
-    const rebuildBags = (counts?: HerbCounts) => {
-        idCounter.current = 0;
+    // The counter never restarts: a reused id would name a different stack.
+    const rebuildBags = (counts?: HerbCounts, previous?: HerbBag[]) => {
         const normalized = counts ? normalizeHerbBagsState(counts) : undefined;
-        return buildBags(normalized, nextInstanceId);
+        return buildBags(normalized, nextInstanceId, previous);
     };
 
     const [bags, setBags] = useState<HerbBag[]>(() => rebuildBags(getInitialCounts()));
@@ -334,6 +346,8 @@ const HerbManager = () => {
     const [selected, setSelected] = useState<ReadonlySet<string>>(() => new Set());
     // Stacks out of their bags while being dragged; they return on dragend.
     const [lifted, setLifted] = useState<ReadonlySet<string>>(NO_STACKS);
+    // Set between dragstart and drop/dragend, so a late lift can't hide pills after the drag.
+    const dragging = useRef(false);
     const herbsDataRef = useRef<HerbsData | null>(null);
     const herbsDataPromiseRef = useRef<Promise<HerbsData | null> | null>(null);
 
@@ -408,7 +422,7 @@ const HerbManager = () => {
                 // in the give basket would be double-counted, so drop it.
                 setBasket([]);
                 setSelected(new Set());
-                setBags(rebuildBags(detail as HerbCounts));
+                setBags(prev => rebuildBags(detail as HerbCounts, prev));
                 setCounts(normalizeHerbBagsState(detail));
             }
         });
@@ -578,6 +592,7 @@ const HerbManager = () => {
         event.preventDefault();
         setActiveBag(null);
         // A moved pill unmounts before its dragend could put the rest back.
+        dragging.current = false;
         setLifted(NO_STACKS);
         performMove(parseDragPayload(event), targetBag);
     };
@@ -634,7 +649,10 @@ const HerbManager = () => {
         // Take the pills out of their bags only after the browser has started
         // the drag; hiding the grabbed element during dragstart cancels it.
         const ids = new Set(stacks.map(ref => ref.stackId));
-        setTimeout(() => setLifted(ids), 0);
+        dragging.current = true;
+        setTimeout(() => {
+            if (dragging.current) setLifted(ids);
+        }, 0);
     };
 
     // A selected pill carries the whole selection along; any other pill goes alone.
@@ -666,6 +684,7 @@ const HerbManager = () => {
     };
 
     const handleDragEnd = () => {
+        dragging.current = false;
         setActiveBag(null);
         setLifted(NO_STACKS);
     };
@@ -687,6 +706,7 @@ const HerbManager = () => {
         event.preventDefault();
         setGiveDropActive(false);
         setActiveBag(null);
+        dragging.current = false;
         setLifted(NO_STACKS);
         if (busy) {
             return;
@@ -910,7 +930,7 @@ const HerbManager = () => {
             </HeaderButton>
             </>
             )}
-            <HerbCopyButton preview={previewCopy} onCopy={handleCopy} copied={copied} filterNote={copyNote} />
+            {mode !== 'queues' && <HerbCopyButton preview={previewCopy} onCopy={handleCopy} copied={copied} filterNote={copyNote} />}
             <Segmented<HerbWindowMode> size="sm" value={mode} options={MODE_OPTIONS} onChange={changeMode} />
         </>
     ), [mode, showEffects, isCompact, setShowEffects, setIsCompact, giveMode, toggleGiveMode, previewCopy, handleCopy, copied, copyNote, changeMode]);
@@ -963,7 +983,7 @@ const HerbManager = () => {
                             {error}
                         </div>
                     )}
-                    {(!emptyState || catalog) && (
+                    {mode !== 'queues' && (!emptyState || catalog) && (
                         <HerbFilterBar filter={filter} onChange={setFilter} herbIds={availableIds} herbsData={herbsData} catalog={catalog} />
                     )}
                     {mode === 'bags' && giveMode && (
@@ -1049,7 +1069,7 @@ const HerbManager = () => {
                             </div>
                         </div>
                     )}
-                    {catalog && !herbsData ? (
+                    {mode === 'queues' ? <HerbQueues /> : catalog && !herbsData ? (
                         <div className="popup-notice herb-manager-status">
                             {herbsLoading ? 'Ładowanie katalogu ziół…' : <>
                                 Nie udało się wczytać katalogu ziół.
