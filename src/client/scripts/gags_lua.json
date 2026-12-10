@@ -6190,6 +6190,16 @@
                           }
                         ],
                         "script": "trigger_func_skrypty_ui_gags_color_color_moje_spece_gla_43()"
+                      },
+                      {
+                        "name": "44",
+                        "patterns": [
+                          {
+                            "pattern": "^[ >]*Eleganckim wypadem omijasz obrone (.*) i wyprowadzonym z poteznego zamachu ciosem .* doglebnie ranisz (go|ja|je) .*\\.$",
+                            "type": 1
+                          }
+                        ],
+                        "script": "trigger_func_skrypty_ui_gags_color_color_moje_spece_gla_44()"
                       }
                     ]
                   },
@@ -6708,6 +6718,16 @@
                       }
                     ],
                     "script": "trigger_func_skrypty_ui_gags_color_color_innych_ciosy_ktos()"
+                  },
+                  {
+                    "name": "mutanty",
+                    "patterns": [
+                      {
+                        "pattern": "^(?<attacker>.+? mutant) .+?, (?<damage>(?:(?:nieznacznie tylko|ledwo|ledwie|lekko|powierzchownie|powaznie|bardzo ciezko|ciezko) )?(?:muskajac|raniac)|masakrujac) (?<target>.+?) w (?<where>.+)\\.$",
+                        "type": 1
+                      }
+                    ],
+                    "script": "trigger_func_skrypty_ui_gags_innych_ciosy_mutanty()"
                   },
                   {
                     "name": "pajeczaki",
@@ -8562,6 +8582,14 @@
                       {
                         "pattern": "zrecznie unikasz ciosu.",
                         "type": 0
+                      },
+                      {
+                        "pattern": "lecz w pore udaje ci sie uskoczyc, unikajac ran.",
+                        "type": 0
+                      },
+                      {
+                        "pattern": "w ostatniej chwili udaje ci sie uniknac tego zdradzieckiego ciosu.",
+                        "type": 0
                       }
                     ],
                     "script": "trigger_func_skrypty_ui_gags_color_color_moje_uniki_ja_unikasz_ciosu()"
@@ -8588,6 +8616,10 @@
                       {
                         "pattern": "na ciebie, lecz udaje ci sie uniknac",
                         "type": 0
+                      },
+                      {
+                        "pattern": "nieumiejetnie probujac trafic cie .+\\.$",
+                        "type": 1
                       }
                     ],
                     "script": "trigger_func_skrypty_ui_gags_color_color_moje_uniki_ja_ktos_nie_trafia()"
@@ -8687,6 +8719,14 @@
                       {
                         "pattern": "ty jednak bez trudu parujesz cios",
                         "type": 0
+                      },
+                      {
+                        "pattern": "lecz szybko kontrujesz atak ciosem ",
+                        "type": 0
+                      },
+                      {
+                        "pattern": "^[ >]*Ustawiasz sie bokiem wobec .+ i gdy (?:ten|ta|to) odbija sie od ziemi zamaszystym uderzeniem .+ odrzucasz (?:go|ja|je) dobre kilka stop na bok\\.$",
+                        "type": 1
                       }
                     ],
                     "script": "trigger_func_skrypty_ui_gags_color_color_moje_parowanie_ja_paruje()"
@@ -8725,6 +8765,10 @@
                       {
                         "pattern": "nie czyniac ci zadnej szkody.",
                         "type": 0
+                      },
+                      {
+                        "pattern": "na ciebie .*, lecz caly impet zatrzymuje sie na .+\\.$",
+                        "type": 1
                       }
                     ],
                     "script": "trigger_func_skrypty_ui_gags_color_color_moje_parowanie_ja_zbroja_paruje()"
@@ -8761,7 +8805,15 @@
                         "type": 1
                       },
                       {
-                        "pattern": "lecz ty odpychasz (?:go|ja) .+? tarcza\\.$",
+                        "pattern": "lecz ty odpychasz (?:go|ja) .+? (?:tarcza|puklerzem)\\.$",
+                        "type": 1
+                      },
+                      {
+                        "pattern": ", lecz w pore oslaniasz sie .+\\.$",
+                        "type": 1
+                      },
+                      {
+                        "pattern": "szykuje sie do skoku na ciebie\\. Walisz (?:go|ja|je) wiec momentalnie platem ",
                         "type": 1
                       }
                     ],
@@ -8909,7 +8961,7 @@
                         "type": 1
                       },
                       {
-                        "pattern": "lecz (?:ten|ta) odpycha (?:go|ja) .+? tarcza\\.$",
+                        "pattern": "lecz (?:ten|ta) odpycha (?:go|ja) .+? (?:tarcza|puklerzem)\\.$",
                         "type": 1
                       }
                     ],

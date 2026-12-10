@@ -64,6 +64,13 @@ describe('weapon state', () => {
     expect(weaponEvents()).toEqual([['weapon_state', false]]);
   });
 
+  test('closing a hand on the bone sceptre arms (#1476)', () => {
+    Triggers.prototype.parseLine.call(client.Triggers, new AnsiAwareBuffer(
+      'Zaciskasz dlon na starozytnym koscianym berle i przez chwile czujesz, jak zamknieta w szponiastej glowicy kula wibruje od zgromadzonej w niej mocy.',
+    ), 'main');
+    expect(weaponEvents()).toEqual([['weapon_state', true]]);
+  });
+
   test('lowering a weapon disarms, leaving an area does not', () => {
     const line = (text: string) =>
       Triggers.prototype.parseLine.call(client.Triggers, new AnsiAwareBuffer(text), 'main');

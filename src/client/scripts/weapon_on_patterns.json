@@ -299,6 +299,10 @@
       {
         "pattern": "Zaciskasz dlon na srebrzystym wulkanicznym kindzale i przez chwile czujesz, jak bron wibruje od zgromadzonej w niej mocy.",
         "type": 2
+      },
+      {
+        "pattern": "Zaciskasz dlon na starozytnym koscianym berle i przez chwile czujesz, jak zamknieta w szponiastej glowicy kula wibruje od zgromadzonej w niej mocy.",
+        "type": 3
       }
     ],
     "parents": [
