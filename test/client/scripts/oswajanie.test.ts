@@ -54,6 +54,15 @@ describe("parseFeedingLine", () => {
     }
   });
 
+  it("keeps a feminine animal whole when the food is feminine too", () => {
+    for (const food of ["lapa", "nerka", "surowa nerka"]) {
+      expect(parseFeedingLine(`bystrooka niedojrzala wiwerne ${food}`)).toEqual({
+        animal: "bystrooka niedojrzala wiwerne",
+        food,
+      });
+    }
+  });
+
   it("handles a simple two-token line", () => {
     expect(parseFeedingLine("kot ryba")).toEqual({ animal: "kot", food: "ryba" });
   });

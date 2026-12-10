@@ -838,6 +838,19 @@ export function parseFeedingLine(raw: string): { animal: string; food: string } 
     splitIndex = lower.findIndex((t, i) => i > 0 && /(?:em|ym|im|ami)$/.test(t));
   }
 
+  // A feminine food ("lapa", "nerka") gives no instrumental ending to find, but a feminine
+  // animal still ends its name on an accusative -e ("wiwerne", "sojke") that no instrumental
+  // takes. The food starts after the last such word, so "bystrooka niedojrzala wiwerne nerka"
+  // does not lose "wiwerne" to the food and split one wyvern into two animals.
+  if (splitIndex === -1) {
+    for (let i = lower.length - 2; i >= 0; i--) {
+      if (lower[i].endsWith("e")) {
+        splitIndex = i + 1;
+        break;
+      }
+    }
+  }
+
   if (splitIndex > 0) {
     return {
       animal: tokens.slice(0, splitIndex).join(" "),
