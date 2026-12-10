@@ -28,14 +28,20 @@ class FakeClient {
   };
   lastBindCallback?: () => void;
   /** Riding alone by default, which is how every test that says nothing about a team reads. */
-  team = { inTeam: false, leader: false };
+  team: { inTeam: boolean; leader: boolean; leaderId?: number } = { inTeam: false, leader: false };
   TeamManager = {
     isInAnyTeam: () => this.team.inTeam,
     isLeader: () => this.team.leader,
+    getLeader: () => (this.team.leaderId === undefined ? undefined : this.team.leader ? 'Ty' : 'Vesper'),
+    getLeaderId: () => this.team.leaderId,
+    playerNum: 1 as number | undefined,
   };
-  /** Change the team standing the way the real one does - through a teamChange event. */
+  /**
+   * Change the team standing the way the real one does - through a teamChange event. A team with
+   * a leader names one: us (object 1) or somebody else (object 2).
+   */
   setTeam(inTeam: boolean, leader: boolean) {
-    this.team = { inTeam, leader };
+    this.team = { inTeam, leader, leaderId: inTeam ? (leader ? 1 : 2) : undefined };
     this.sendEvent('teamChange');
   }
   sendEvent = jest.fn((type: string, payload?: any) => {
@@ -196,6 +202,27 @@ describe('only the driver gets the controls', () => {
     expect(client.lastEvent('mapParkedCarriages')).toEqual([{ roomId: 1234, label: 'bryczka' }]);
     parse('Mala bryczka.', 'room.contents.object');
     expect(client.bindSlot.printable).toBe('usiadz w bryczce');
+  });
+
+  test('a team whose leader is not known yet still drives', () => {
+    // Being the leader is proved against our own object number; until somebody else is known to
+    // lead, the reins stay ours.
+    client.team = { inTeam: true, leader: false, leaderId: undefined };
+    parse('Siadasz w malej bryczce.');
+    expect(client.carriageMode).toBe(true);
+  });
+
+  test('our own object number not resolved yet still drives', () => {
+    client.TeamManager.playerNum = undefined;
+    client.setTeam(true, false);
+    parse('Siadasz w malej bryczce.');
+    expect(client.carriageMode).toBe(true);
+  });
+
+  test('boarding as a passenger says who drives and how to take over', () => {
+    client.setTeam(true, false);
+    parse('Siadasz w malej bryczce.');
+    expect(client.println).toHaveBeenCalledWith(expect.stringContaining('powozi Vesper'));
   });
 
   test('the team leader drives', () => {

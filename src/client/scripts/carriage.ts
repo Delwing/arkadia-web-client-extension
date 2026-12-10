@@ -264,10 +264,30 @@ export default function initCarriage(
      * from them - and the whole ride happens with the movement keys pointed at nothing. The team
      * state lives on the client, so this is re-read rather than remembered.
      */
-    const mayDrive = () => !client.TeamManager?.isInAnyTeam?.() || !!client.TeamManager?.isLeader?.();
+    const mayDrive = () => {
+        const team = client.TeamManager;
+        if (!team?.isInAnyTeam?.() || team.isLeader?.()) return true;
+        // Only somebody else positively known to lead keeps you off the reins. Being the leader is
+        // proved by matching the GMCP leader flag to our own object number, and that number is
+        // worked out by guesswork that can still be pending - stale or half-known team state used
+        // to leave the driver walking into "Nie mozesz sie tam udac, gdyz siedzisz."
+        const leaderId = team.getLeaderId?.();
+        const me = team.playerNum;
+        return leaderId === undefined || me === undefined;
+    };
 
     /** Settle the mode from everything that decides it. Every path that boards or lands goes here. */
     const applyCarriageMode = () => setCarriageMode(forced || (aboard && mayDrive()));
+
+    /**
+     * Boarding as a passenger leaves the arrows walking on purpose; say so, so it does not read as
+     * the mode failing to switch on, and name the way to take the reins anyway.
+     */
+    const notePassenger = () => {
+        if (client.carriageMode) return;
+        const leader = client.TeamManager?.getLeader?.();
+        client.println(`Tryb wozu wylaczony: powozi ${leader ?? 'prowadzacy druzyne'}. /woz wlacza go recznie.`);
+    };
 
     /** Aboard, and driving if we are allowed to. */
     const setAboard = (value: boolean) => {
@@ -427,7 +447,9 @@ export default function initCarriage(
 
     client.Triggers.registerTrigger(/^Siadasz (?:w|na) (.*) (dylizansie|wozie|bryczce)\.$/, (line, matches) => {
         board(`${matches[1]} ${matches[2]}`);
-        return enable(line);
+        enable(line);
+        notePassenger();
+        return line;
     }, "carriageMode");
     client.Triggers.registerTrigger(/^Poza toba na (.*) (dylizansie|wozie|bryczce) siedzi /, (line, matches) => {
         board(`${matches[1]} ${matches[2]}`);
