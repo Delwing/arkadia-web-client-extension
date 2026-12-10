@@ -13,7 +13,7 @@ import { gmcp, setGmcp } from "@client/gmcp";
 /** The global postepy counter is a singleton owned by another script; only its
  *  lifetime read-out matters here. */
 const { lifetime } = vi.hoisted(() => ({
-    lifetime: { entries: [] as { date: string; count: number }[] },
+    lifetime: { entries: [] as { date: string; count: number; noFormCount?: number }[] },
 }));
 
 vi.mock("@client/scripts/improveCounter", () => ({
@@ -269,6 +269,20 @@ describe("cechy history", () => {
         expect(second.postepy).toBe(143);
         // The gap is what the change between the two read-outs cost.
         expect(second.postepy! - first.postepy!).toBe(23);
+    });
+
+    test("counts postepy gained without a form", () => {
+        lifetime.entries = [{ date: "2026/8/1", count: 120 }];
+        readCechy();
+
+        lifetime.entries = [
+            { date: "2026/8/1", count: 120 },
+            { date: "2026/8/2", count: 0, noFormCount: 10 },
+        ];
+        readCechy([LINES[0].replace(/\s+\( \+kulczyba \)$/, ""), ...LINES.slice(1)]);
+
+        const [first, second] = getCechyHistory();
+        expect(second.postepy! - first.postepy!).toBe(10);
     });
 
     test("leaves postepy out when the global counter has no data", () => {

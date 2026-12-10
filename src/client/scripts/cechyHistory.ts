@@ -59,7 +59,9 @@ function modifiersEnabled(): boolean {
 function currentPostepy(): number | undefined {
     const lifetime = getLifetimeData();
     if (!lifetime.length) return undefined;
-    return lifetime.reduce((sum, entry) => sum + entry.count, 0);
+    // Postepy gained with no form shown move traits just the same; leaving them out read a
+    // stretch of them as no progress at all.
+    return lifetime.reduce((sum, entry) => sum + entry.count + (entry.noFormCount ?? 0), 0);
 }
 
 /** The whole stored history, oldest first. */
