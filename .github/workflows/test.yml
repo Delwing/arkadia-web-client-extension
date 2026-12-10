@@ -76,7 +76,51 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
+  # The helper is built only when it needs to be: when its source (or this
+  # workflow) changed in a pull request, on a manual run, or on master when the
+  # live site does not already serve a complete helper of the current source.
+  # Its version is the last commit that touched that source, not HEAD, so a
+  # deploy that does not change the helper does not make every installed
+  # helper download itself again. A build stuck on a missing runner (macOS
+  # runners go unassigned for hours at a time) is retried by the next push.
+  helper-changes:
+    runs-on: ubuntu-latest
+    outputs:
+      build: ${{ steps.check.outputs.build }}
+      version: ${{ steps.check.outputs.version }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+      - name: Decide whether to build the helper
+        id: check
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE_REF: ${{ github.base_ref }}
+          LIVE: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/helper
+        run: |
+          PATHS="services/helper .github/workflows/test.yml"
+          VERSION=$(git log -1 --format=%h -- $PATHS)
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          BUILD=false
+          if [ "$EVENT" = "workflow_dispatch" ]; then
+            BUILD=true
+          elif [ "$EVENT" = "pull_request" ]; then
+            git diff --quiet "origin/$BASE_REF...HEAD" -- $PATHS || BUILD=true
+          else
+            LIVE_VERSION=$(curl -fsS "$LIVE/version.txt" 2>/dev/null | tr -d '[:space:]' || true)
+            echo "live helper: '$LIVE_VERSION', source: '$VERSION'"
+            [ "$LIVE_VERSION" = "$VERSION" ] || BUILD=true
+            for f in windows-amd64.exe windows-arm64.exe darwin-amd64 darwin-arm64 darwin-amd64.zip darwin-arm64.zip linux-amd64 linux-arm64; do
+              curl -fsSI -o /dev/null "$LIVE/arkadia-helper-$f" || { echo "live site lacks arkadia-helper-$f"; BUILD=true; }
+            done
+          fi
+          echo "build helper: $BUILD"
+          echo "build=$BUILD" >> "$GITHUB_OUTPUT"
+
   build-helper:
+    needs: helper-changes
+    if: needs.helper-changes.outputs.build == 'true'
     strategy:
       fail-fast: false
       matrix:
@@ -129,8 +173,7 @@ jobs:
           # refuse to launch the helper's app bundle via arkadia:// links.
           MACOSX_DEPLOYMENT_TARGET: '11.0'
         run: |
-          COMMIT=$(git rev-parse --short HEAD)
-          LDFLAGS="-s -w -X main.Version=$COMMIT"
+          LDFLAGS="-s -w -X main.Version=${{ needs.helper-changes.outputs.version }}"
           if [ "${{ matrix.goos }}" = "windows" ]; then
             LDFLAGS="$LDFLAGS -H windowsgui"
           fi
@@ -311,7 +354,7 @@ jobs:
           fail-on-empty: 'false'
 
   deploy:
-    needs: [build, build-helper, unit-test, e2e-test]
+    needs: [build, helper-changes, build-helper, unit-test, e2e-test]
     if: always() && github.ref == 'refs/heads/master' && github.event_name != 'pull_request' && needs.build.result == 'success' && needs.unit-test.result == 'success' && needs.e2e-test.result == 'success'
     runs-on: ubuntu-latest
     environment:
@@ -327,7 +370,10 @@ jobs:
         with:
           name: dist
           path: dist
+      # The helper ships whole or not at all: a version.txt that does not match
+      # every binary beside it would have installed helpers update in a loop.
       - name: Download helper binaries
+        if: needs.helper-changes.outputs.build == 'true' && needs.build-helper.result == 'success'
         continue-on-error: true
         id: download-helpers
         uses: actions/download-artifact@v7
@@ -337,13 +383,28 @@ jobs:
           merge-multiple: true
       - name: Generate helper version file
         if: steps.download-helpers.outcome == 'success'
-        run: echo "$(git rev-parse --short HEAD)" > dist/helper/version.txt
+        run: echo "${{ needs.helper-changes.outputs.version }}" > dist/helper/version.txt
       - name: Setup Pages
+        id: pages
         uses: actions/configure-pages@v6
+      - name: Keep the helper the live site serves
+        if: steps.download-helpers.outcome != 'success'
+        env:
+          LIVE: ${{ steps.pages.outputs.base_url }}/helper
+        run: |
+          rm -rf dist/helper && mkdir -p dist/helper
+          for f in version.txt arkadia-helper-windows-amd64.exe arkadia-helper-windows-arm64.exe arkadia-helper-darwin-amd64 arkadia-helper-darwin-arm64 arkadia-helper-darwin-amd64.zip arkadia-helper-darwin-arm64.zip arkadia-helper-linux-amd64 arkadia-helper-linux-arm64; do
+            curl -fsSL -o "dist/helper/$f" "$LIVE/$f" || { rm -f "dist/helper/$f"; echo "::warning::live site has no helper/$f"; }
+          done
+      # Named per attempt: re-running a failed job uploads again, and two
+      # artifacts of one name make deploy-pages refuse to deploy.
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
         with:
           path: './dist'
+          name: github-pages-${{ github.run_attempt }}
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v5
+        with:
+          artifact_name: github-pages-${{ github.run_attempt }}
