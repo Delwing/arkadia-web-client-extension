@@ -204,6 +204,12 @@ describe('team leader crown', () => {
   });
 });
 
+test('compact-dots puts the HP dots between the shortcut and the name', () => {
+  const root = renderView('compact-dots', buildRenderContext(makeClient(), [{ shortcut: '1', desc: 'Ork', num: 1, hp: 4 }], 'zabij'));
+  const parts = [...root.querySelector('.object-card__compact-content')!.children].map((el) => el.className);
+  expect(parts).toEqual(['object-card__number', 'object-card__hp-dots', 'object-card__name']);
+});
+
 describe('game text', () => {
   test.each(['list', 'card', 'compact', 'compact-dots', 'raid', 'nearby'] as const)(
     '%s shows a description as text, never as markup', (mode) => {

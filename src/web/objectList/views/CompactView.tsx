@@ -1,5 +1,5 @@
 // Compact views: one row per object. `compact` puts a vertical HP bar on the
-// left; `compact-dots` shows HP as seven dots after the name instead.
+// left; `compact-dots` shows HP as seven dots before the name instead.
 
 import type { RenderContext } from "@web/objectList/context.ts";
 import { entryKey, entryOf, objectData, type Entry } from "./entry.ts";
@@ -37,8 +37,8 @@ function CompactCard({ obj, ctx, dots }: { obj: any; ctx: RenderContext; dots: b
             <div className="object-card__compact-content">
                 <TargetDot entry={entry} ctx={ctx} />
                 <NumberBadge entry={entry} />
-                <CardName entry={entry} ctx={ctx} />
                 {dots && <HpDots entry={entry} />}
+                <CardName entry={entry} ctx={ctx} />
                 {hasAttackers(entry, ctx) && (
                     <span className="object-card__attackers-inline"><AttackerChips entry={entry} ctx={ctx} /></span>
                 )}
