@@ -36,6 +36,11 @@ class FakeClient {
     getLeaderId: () => this.team.leaderId,
     playerNum: 1 as number | undefined,
   };
+  /** Objects in the room: us and the other team member, unless a test sends them away. */
+  nums = [1, 2];
+  ObjectManager = {
+    getObjectsOnLocation: () => this.nums.map(num => ({ num })),
+  };
   /**
    * Change the team standing the way the real one does - through a teamChange event. A team with
    * a leader names one: us (object 1) or somebody else (object 2).
@@ -171,143 +176,20 @@ describe('carriage mode triggers', () => {
   });
 });
 
-describe('only the driver gets the controls', () => {
-  let client: FakeClient;
-  let parse: (line: string, type?: string) => AnsiAwareBuffer | null;
-
-  beforeEach(() => {
+describe('riding in a team', () => {
+  test('whoever leads the team, boarding turns the mode on and a team change leaves it on', () => {
     localStorage.clear();
     characterStorage.setCharacter('TestChar');
-    client = new FakeClient();
+    const client = new FakeClient();
     initCarriage((client as unknown) as any);
-    parse = (line: string, type = '') => Triggers.prototype.parseLine.call(client.Triggers, new AnsiAwareBuffer(line), type);
-  });
-
-  test('a passenger boards without taking the controls', () => {
-    client.setTeam(true, false);
-    parse('Siadasz w malej bryczce.');
-    // Aboard and bookkept as such - but the arrows keep walking.
-    expect(client.carriageMode).toBe(false);
-    expect(client.moveModeButton.disabled).toBe(false);
-    expect(characterStorage.get('carriages')).toMatchObject({ 'mal bryczka': { driving: true } });
-  });
-
-  test('a passenger is tracked like anyone else', () => {
-    client.setTeam(true, false);
-    parse('Siadasz w malej bryczce.');
-    client.Map.currentRoom = { id: 1234 };
-    parse('Zsiadasz z malej bryczki.');
-
-    // The ride is still bookkept: the wheel goes on the map and the seat is offered back.
-    expect(client.lastEvent('mapParkedCarriages')).toEqual([{ roomId: 1234, label: 'bryczka' }]);
-    parse('Mala bryczka.', 'room.contents.object');
-    expect(client.bindSlot.printable).toBe('usiadz w bryczce');
-  });
-
-  test('a team whose leader is not known yet still drives', () => {
-    // Being the leader is proved against our own object number; until somebody else is known to
-    // lead, the reins stay ours.
-    client.team = { inTeam: true, leader: false, leaderId: undefined };
-    parse('Siadasz w malej bryczce.');
-    expect(client.carriageMode).toBe(true);
-  });
-
-  test('our own object number not resolved yet still drives', () => {
-    client.TeamManager.playerNum = undefined;
-    client.setTeam(true, false);
-    parse('Siadasz w malej bryczce.');
-    expect(client.carriageMode).toBe(true);
-  });
-
-  test('boarding as a passenger says who drives and how to take over', () => {
-    client.setTeam(true, false);
-    parse('Siadasz w malej bryczce.');
-    expect(client.println).toHaveBeenCalledWith(expect.stringContaining('powozi Vesper'));
-  });
-
-  test('the team leader drives', () => {
-    client.setTeam(true, true);
-    parse('Siadasz w malej bryczce.');
-    expect(client.carriageMode).toBe(true);
-  });
-
-  test('a passenger does not get the numpad stop command', () => {
-    client.setTeam(true, false);
-    parse('Siadasz w malej bryczce.');
-    parse('Mala bryczka rusza na zachod.');
-    expect(client.carriageStopCommand).toBeNull();
-
-    // The same line while driving is what does put it there, so the check above is not vacuous.
-    client.setTeam(true, true);
-    expect(client.carriageStopCommand).toBe('zatrzymaj bryczke');
-  });
-
-  test('none of the re-arm lines hand a passenger the controls', () => {
-    client.setTeam(true, false);
-    for (const line of [
-      'Przeciez woz juz jedzie.',
-      'Dojechaliscie do rozdrozy.',
-      'Nie ma tu zadnej drogi, ktora mozna by dalej jechac.',
-      'Poza toba na malej bryczce siedzi Vesper.',
-    ]) {
-      parse(line);
-      expect(client.carriageMode).toBe(false);
-    }
-  });
-
-  test('taking over the reins mid-ride hands the controls over, and losing them takes them back', () => {
-    client.setTeam(true, false);
-    parse('Siadasz w malej bryczce.');
-    expect(client.carriageMode).toBe(false);
-
-    client.setTeam(true, true);
-    expect(client.carriageMode).toBe(true);
-    expect(client.sendEvent).toHaveBeenCalledWith('carriageModeChanged', true);
+    const parse = (line: string) => Triggers.prototype.parseLine.call(client.Triggers, new AnsiAwareBuffer(line), '');
 
     client.setTeam(true, false);
-    expect(client.carriageMode).toBe(false);
-
-    // Disbanding leaves you riding alone, which is always your own wagon.
-    client.setTeam(false, false);
-    expect(client.carriageMode).toBe(true);
-  });
-
-  test('the team standing does not resurrect the mode once you are on the ground', () => {
-    client.setTeam(true, true);
-    parse('Siadasz w malej bryczce.');
-    parse('Zsiadasz z malej bryczki.');
-    expect(client.carriageMode).toBe(false);
-
-    client.setTeam(false, false);
-    expect(client.carriageMode).toBe(false);
-  });
-
-  test('/woz overrides the check for a passenger', () => {
-    client.setTeam(true, false);
-    parse('Siadasz w malej bryczce.');
-    expect(client.carriageMode).toBe(false);
-
-    client.aliases.find(a => a.pattern.test('/woz'))!.callback();
+    parse('Siadasz w niewielkiej odkrytej bryczce.');
     expect(client.carriageMode).toBe(true);
 
-    // And the override survives the next word on the team, rather than being undone by it.
     client.setTeam(true, false);
     expect(client.carriageMode).toBe(true);
-
-    client.aliases.find(a => a.pattern.test('/woz'))!.callback();
-    expect(client.carriageMode).toBe(false);
-  });
-
-  test('dismounting drops a forced mode, so the next boarding is judged afresh', () => {
-    client.setTeam(true, false);
-    parse('Siadasz w malej bryczce.');
-    client.aliases.find(a => a.pattern.test('/woz'))!.callback();
-    expect(client.carriageMode).toBe(true);
-
-    parse('Zsiadasz z malej bryczki.');
-    expect(client.carriageMode).toBe(false);
-    parse('Siadasz w malej bryczce.');
-    expect(client.carriageMode).toBe(false);
   });
 });
 

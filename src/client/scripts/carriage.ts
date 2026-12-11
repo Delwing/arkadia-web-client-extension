@@ -170,9 +170,6 @@ export default function initCarriage(
      * While the carriage is rolling the numpad "zerknij" key halts it instead - looking around is
      * not what you reach for mid-ride. Published on the client so the direction binds can pick it
      * up without knowing anything about carriages.
-     *
-     * Only for whoever holds the reins: a passenger pulling the wagon up under the driver is not
-     * what that key is for.
      */
     const publishStopCommand = () => {
         const noun = client.carriageMode && moving && currentKey ? VEHICLE_ACCUSATIVE[nounOf(currentKey)] : undefined;
@@ -250,55 +247,6 @@ export default function initCarriage(
         offerRouteBind();
     };
 
-    /** True while we believe we are sitting on a carriage, whoever happens to be driving it. */
-    let aboard = false;
-
-    /** Set by /woz, which outranks the check below until the mode is switched off again. */
-    let forced = false;
-
-    /**
-     * Only one person drives, and it is not the passengers. In a team that is the leader; riding
-     * alone it is always you.
-     *
-     * Without this a passenger's arrows go out as "jedz na ..." - orders the game will not take
-     * from them - and the whole ride happens with the movement keys pointed at nothing. The team
-     * state lives on the client, so this is re-read rather than remembered.
-     */
-    const mayDrive = () => {
-        const team = client.TeamManager;
-        if (!team?.isInAnyTeam?.() || team.isLeader?.()) return true;
-        // Only somebody else positively known to lead keeps you off the reins. Being the leader is
-        // proved by matching the GMCP leader flag to our own object number, and that number is
-        // worked out by guesswork that can still be pending - stale or half-known team state used
-        // to leave the driver walking into "Nie mozesz sie tam udac, gdyz siedzisz."
-        const leaderId = team.getLeaderId?.();
-        const me = team.playerNum;
-        return leaderId === undefined || me === undefined;
-    };
-
-    /** Settle the mode from everything that decides it. Every path that boards or lands goes here. */
-    const applyCarriageMode = () => setCarriageMode(forced || (aboard && mayDrive()));
-
-    /**
-     * Boarding as a passenger leaves the arrows walking on purpose; say so, so it does not read as
-     * the mode failing to switch on, and name the way to take the reins anyway.
-     */
-    const notePassenger = () => {
-        if (client.carriageMode) return;
-        const leader = client.TeamManager?.getLeader?.();
-        client.println(`Tryb wozu wylaczony: powozi ${leader ?? 'prowadzacy druzyne'}. /woz wlacza go recznie.`);
-    };
-
-    /** Aboard, and driving if we are allowed to. */
-    const setAboard = (value: boolean) => {
-        aboard = value;
-        if (!value) forced = false;
-        applyCarriageMode();
-    };
-
-    // Taking over the reins mid-ride hands the controls over, and being demoted takes them back.
-    client.on('teamChange', () => applyCarriageMode());
-
     const lease = (description: string, rent: string, deposit: string) => {
         const key = carriageKey(description);
         if (!key) return;
@@ -366,7 +314,7 @@ export default function initCarriage(
     const groundedInPlace = () => {
         if (!currentKey) return;
         park();
-        setAboard(false);
+        setCarriageMode(false);
     };
 
     /**
@@ -384,7 +332,7 @@ export default function initCarriage(
         const key = currentKey;
         currentKey = null;
         stopMoving();
-        setAboard(false);
+        setCarriageMode(false);
 
         const all = load();
         if (!all[key]) return;
@@ -437,18 +385,17 @@ export default function initCarriage(
     };
 
     const enable = (line: AnsiAwareBuffer) => {
-        setAboard(true);
+        setCarriageMode(true);
         return line;
     };
     const disable = (line: AnsiAwareBuffer) => {
-        setAboard(false);
+        setCarriageMode(false);
         return line;
     };
 
     client.Triggers.registerTrigger(/^Siadasz (?:w|na) (.*) (dylizansie|wozie|bryczce)\.$/, (line, matches) => {
         board(`${matches[1]} ${matches[2]}`);
         enable(line);
-        notePassenger();
         return line;
     }, "carriageMode");
     client.Triggers.registerTrigger(/^Poza toba na (.*) (dylizansie|wozie|bryczce) siedzi /, (line, matches) => {
@@ -469,7 +416,7 @@ export default function initCarriage(
     client.Triggers.registerTrigger(/^(.+) (woz|bryczka|dylizans) rusza na .+\.$/, (line, matches) => {
         if (ridingKey(matches)) {
             // Rolling is proof we are aboard, so this doubles as a re-arm after a reload.
-            setAboard(true);
+            setCarriageMode(true);
             setMoving(true);
         }
         return line;
@@ -493,7 +440,7 @@ export default function initCarriage(
     client.Triggers.registerTrigger(
         /^(?:Dojechaliscie do rozdrozy|Nie ma tu zadnej drogi, ktora mozna by dalej jechac)\.$/,
         line => {
-            setAboard(true);
+            setCarriageMode(true);
             return line.color([0, line.length], RIDE_HALTED_COLOR);
         },
         "carriageMode",
@@ -547,11 +494,7 @@ export default function initCarriage(
     list.push({
         pattern: /^\/woz$/,
         callback: () => {
-            // A hand on the switch outranks the leader check: the team state can be stale, or the
-            // reins can change hands without a word from the game.
-            forced = !client.carriageMode;
-            aboard = forced;
-            applyCarriageMode();
+            setCarriageMode(!client.carriageMode);
             client.println(`Tryb wozu: ${client.carriageMode ? "wlaczony" : "wylaczony"}`);
         },
     });
@@ -683,7 +626,7 @@ export default function initCarriage(
         // before the game's "Zsiadasz" line comes back, so leaving it to that trigger would record
         // the room we are heading to rather than the one we are leaving the wagon in.
         park();
-        setAboard(false);
+        setCarriageMode(false);
         return `zsiadz z ${noun};${walk}`;
     });
 
@@ -702,7 +645,7 @@ export default function initCarriage(
         clearOwnBind();
         routeBindActive = false;
         stopMoving();
-        setAboard(false);
+        setCarriageMode(false);
 
         eventBus.emit('carriages.updated', {carriages: entries()});
         publishMarkers();

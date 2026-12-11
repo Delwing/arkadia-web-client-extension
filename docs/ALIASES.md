@@ -242,8 +242,6 @@ Zakresy działają rosnąco (`1-7`) i malejąco (`7-1`). Maksymalnie 50 iteracji
 
 > **Wskazówka:** Tryb wozu włącza się i wyłącza automatycznie przy wsiadaniu/zsiadaniu, wstawaniu i zwracaniu pojazdu, a także gdy pojazd sam się zatrzyma (rozdroże, brak dalszej drogi). Alias `/woz` pozwala przełączyć go ręcznie, gdyby automatyczne wykrywanie zawiodło. W trybie wozu przycisk trybu ruchu jest zablokowany.
 
-> **Wskazówka:** Tryb wozu włącza się tylko wtedy, gdy to ty powozisz — czyli kiedy jedziesz sam albo prowadzisz drużynę. Jako pasażer (jesteś w drużynie, ale nie ty ją prowadzisz) masz strzałki i klawisz `zerknij` bez zmian, bo i tak nie możesz kierować pojazdem; pojazd jest za to normalnie zapisywany w oknie `/wozw` i na mapie, a bind `usiadz ...` dalej się pokazuje. Jeśli przejmiesz prowadzenie drużyny w trakcie jazdy, tryb wozu włączy się sam (i wyłączy, gdy oddasz prowadzenie). Alias `/woz` ma pierwszeństwo przed tym sprawdzeniem — możesz nim włączyć tryb wozu także jako pasażer.
-
 > **Wskazówka:** Okno "Wozy" (`/wozw`, także z menu pod prawym przyciskiem myszy) pamięta każdy wynajęty pojazd osobno, więc działa także, gdy masz ich kilka. Wozownia i miejsce postoju mają przyciski prowadzenia z odległością w nawiasie. Kaucja w całości wraca tylko przez 6 godzin od najmu; po tym terminie wozownia zatrzymuje jej część, dlatego okno pokazuje godzinę wygaśnięcia i ile czasu zostało (na 30 minut przed końcem wpis się podświetla). Wpis znika po zwrocie pojazdu, można go też usunąć ręcznie przyciskiem `X`.
 
 > **Wskazówka:** Zaparkowane pojazdy są zaznaczone na mapie kołem wozu z nazwą typu pojazdu (`woz`, `bryczka`, `dylizans`). Znacznik znika, kiedy wsiadasz do pojazdu, i wraca w nowym miejscu po zsiadnięciu.
