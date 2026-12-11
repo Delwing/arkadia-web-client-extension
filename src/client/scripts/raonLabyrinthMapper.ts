@@ -33,7 +33,7 @@ const ROOM_TYPE_KEYWORDS: { type: RoomType; keywords: string[] }[] = [
     {type: 'griffins', keywords: ['gryfy']},
     {type: 'figurines', keywords: ['figurki']},
     {type: 'altar', keywords: ['oltarz']},
-    {type: 'bowl', keywords: ['misy']},
+    {type: 'bowl', keywords: ['misy', 'misa']},
     {type: 'chapel', keywords: ['kaplica', 'rzedy law']},
 ];
 
@@ -94,6 +94,15 @@ const CUSTOM_LINE_ATTR: MapData.LineAttribute = {
 const englishToPolish: Record<string, string> = {};
 for (const [pl, en] of Object.entries(polishToEnglish)) {
     if (!englishToPolish[en]) englishToPolish[en] = pl;
+}
+
+// The bowl room reads differently once the bowl is turned (the smoke sentence replaces the
+// bowl one), so both versions are keyed as one room instead of the second becoming a new room.
+const BOWL_ROOM_PATTERN = /^Okragla komnata o pustych, wylozonych snieznobialym marmurem scianach .*krysztalow\S* mis/;
+const BOWL_ROOM_FP = 'Okragla komnata z krysztalowa misa';
+
+function canonicalFingerprint(description: string): string {
+    return BOWL_ROOM_PATTERN.test(description.replace(/\s+/g, ' ')) ? BOWL_ROOM_FP : description;
 }
 
 function detectRoomType(fingerprint: string): RoomType {
@@ -538,7 +547,7 @@ function createChapelPlaceholder(client: Client, sourceRoom: RaonRoom, doorDirec
 }
 
 function finishCapture(client: Client, descriptionLines: string[], exitString: string, direction: string | null, sourceFingerprint: string | null, doorDirection: string | null, teleport = false) {
-    const fingerprint = descriptionLines.join('\n').trim();
+    const fingerprint = canonicalFingerprint(descriptionLines.join('\n').trim());
     if (!fingerprint) return;
 
     // Skip capture of entry room itself (only south from entry leads into labyrinth)
@@ -1131,6 +1140,19 @@ export default function initRaonLabyrinthMapper(client: Client, aliases: { patte
             const buf = colorString("[ STOP ] ", createColorFormat("red"));
             buf.appendBuffer(colorString(line.text, createColorFormat("red")));
             client.FunctionalBind.set("ob rubin;przekrec rubin");
+            return buf;
+        },
+        tag
+    );
+
+    // The guardian statues stir: lower the weapons (shown whether or not the mapper is on)
+    client.Triggers.registerTrigger(
+        /^Kamienne postacie uzbrojonych kobiet, trzymajace wieczna warte przy wejsciach do sali, zdaja sie zmieniac nieznacznie swe pozycje/,
+        (line) => {
+            const red = createColorFormat("red");
+            const buf = colorString("[ OPUSCIC BRONIE ] ", red);
+            buf.appendBuffer(colorString(line.text, red));
+            client.FunctionalBind.set("opusc bronie");
             return buf;
         },
         tag
