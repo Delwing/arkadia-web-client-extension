@@ -6,6 +6,7 @@
  */
 import type { HostKeyEvent, HostPort } from '@client/ports';
 import { isIOS } from '@shared/dom/mobileOs.ts';
+import { restoreNumpadShift } from '@modules/core/numpadKeys.ts';
 
 function isTextField(el: Element | null): boolean {
     if (!el) return false;
@@ -43,7 +44,11 @@ export function createBrowserHost(): HostPort {
             },
         },
 
-        onKeyDown: (listener: (event: HostKeyEvent) => void) => listen('keydown', listener),
+        // Windows hides Shift on a numpad key while NumLock is on: put it back, so Shift+Num5 binds fire.
+        onKeyDown: (listener: (event: HostKeyEvent) => void) => listen('keydown', (event) => {
+            restoreNumpadShift(event);
+            listener(event);
+        }),
 
         isTypingInTextField() {
             const active = document.activeElement;

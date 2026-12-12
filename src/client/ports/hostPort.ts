@@ -19,6 +19,8 @@ export interface HostKeyEvent {
     readonly shiftKey: boolean;
     readonly metaKey: boolean;
     readonly repeat: boolean;
+    /** NumLock read here tells Shift+numpad on Windows from NumLock off (`isShiftedNumpad`). */
+    getModifierState?(key: string): boolean;
     preventDefault(): void;
 }
 

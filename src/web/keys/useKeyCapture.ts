@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { bindCodeOf } from "@modules/core/numpadKeys";
+import { bindCodeOf, restoreNumpadShift } from "@modules/core/numpadKeys";
 import type { HelperConnection } from "@modules/helper/HelperConnection";
 import { fromHelperKey, MODIFIER_CODES, type Combo, type KeyEntry } from "./keysModel";
 
@@ -64,6 +64,7 @@ export function useKeyCapture({ helperConnection, helperConnected, numLockAware,
         const onKey = (ev: KeyboardEvent) => {
             ev.preventDefault();
             ev.stopImmediatePropagation();
+            restoreNumpadShift(ev);
             setLiveMods({ ctrl: ev.ctrlKey, alt: ev.altKey, shift: ev.shiftKey });
             if (MODIFIER_CODES.has(ev.code) || !ev.code) return;
             const bare = !ev.ctrlKey && !ev.altKey && !ev.shiftKey;

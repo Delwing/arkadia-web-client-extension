@@ -5,7 +5,9 @@ import {
     bindCodeOf,
     isNumLockOffNumpad,
     isNumpadNotNavigation,
+    isShiftedNumpad,
     numLockOffNavKey,
+    restoreNumpadShift,
 } from "@modules/core/numpadKeys";
 
 const key = (code: string, key: string, mods: Partial<KeyboardEvent> = {}) =>
@@ -55,6 +57,52 @@ describe("numpadKeys", () => {
         setBinds({ numLockAware: true, custom: [{ key: "Numpad8Off", command: "kiwnij" }] });
         expect(isNumpadNotNavigation(num8Off())).toBe(true);
         expect(isNumpadNotNavigation(key("Numpad2", "ArrowDown"))).toBe(false);
+    });
+
+    describe("Shift on the numpad with NumLock on (Windows)", () => {
+        // Windows lets go of Shift and sends the navigation key; NumLock still reads on.
+        const shiftedNum5 = () => {
+            const ev = key("Numpad5", "Clear");
+            ev.getModifierState = (k: string) => k === "NumLock";
+            return ev;
+        };
+
+        it("tells it from a NumLock-off press", () => {
+            expect(isShiftedNumpad(shiftedNum5())).toBe(true);
+            expect(isShiftedNumpad(key("Numpad5", "Clear"))).toBe(false);
+            expect(isShiftedNumpad(key("Numpad5", "5"))).toBe(false);
+            expect(isNumLockOffNumpad(shiftedNum5())).toBe(false);
+        });
+
+        it("puts Shift back so a Shift+Num5 bind matches", () => {
+            const ev = shiftedNum5();
+            restoreNumpadShift(ev);
+            expect(ev.shiftKey).toBe(true);
+            expect(bindMatches(ev, { key: "Numpad5", shift: true })).toBe(true);
+            expect(bindMatches(ev, { key: "Numpad5" })).toBe(false);
+        });
+
+        it("leaves a real NumLock-off press alone", () => {
+            const ev = key("Numpad5", "Clear");
+            restoreNumpadShift(ev);
+            expect(ev.shiftKey).toBe(false);
+        });
+
+        it("stays on the NumLock-on key when NumLock is told apart", () => {
+            setBinds({ numLockAware: true });
+            const ev = shiftedNum5();
+            restoreNumpadShift(ev);
+            expect(bindCodeOf(ev)).toBe("Numpad5");
+            expect(bindMatches(ev, { key: "Numpad5Off", shift: true })).toBe(false);
+        });
+
+        it("is not history browsing on the command line", () => {
+            const ev = key("Numpad8", "ArrowUp");
+            ev.getModifierState = (k: string) => k === "NumLock";
+            expect(isNumpadNotNavigation(ev)).toBe(true);
+            setBinds({ numLockAware: true });
+            expect(isNumpadNotNavigation(ev)).toBe(true);
+        });
     });
 
     it("names the navigation key behind a NumLock-off code", () => {
