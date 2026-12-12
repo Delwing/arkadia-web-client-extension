@@ -264,6 +264,30 @@ describe('enemyResistances script', () => {
         expect(entry?.traits.map(t => t.target)).toEqual(['bronie niemagiczne', 'magie zycia']);
     });
 
+    it('colours the knowledge categories bold gold and the rest muted', () => {
+        const line = parse('Walczac z tym przeciwnikiem moglabys dowiedziec sie czegos wiecej o pajakach i pajakowatych oraz o stworach pokoniunkcyjnych.')!;
+        const text = line.text;
+        const styleAt = (part: string) => {
+            const state = line.getStateAt(text.indexOf(part));
+            return { gold: JSON.stringify(state?.foreground ?? null).includes('fbbf24'), bold: !!state?.bold };
+        };
+        const muted = (part: string) => JSON.stringify(line.getStateAt(text.indexOf(part))?.foreground ?? null).includes('94a3b8');
+        expect(styleAt('pajakach')).toEqual({ gold: true, bold: true });
+        expect(styleAt(' i pajakowatych')).toEqual({ gold: true, bold: true });
+        expect(styleAt('stworach')).toEqual({ gold: true, bold: true });
+        expect(styleAt('nych.')).toEqual({ gold: true, bold: true });
+        expect(muted('Walczac')).toBe(true);
+        expect(muted(' oraz o ')).toBe(true);
+        expect(muted('.')).toBe(true);
+    });
+
+    it('colours a single category on the masculine line', () => {
+        const line = parse('Walczac z tym przeciwnikiem moglbys dowiedziec sie czegos wiecej o nieumarlych.')!;
+        const state = line.getStateAt(line.text.indexOf('nieumarlych'));
+        expect(JSON.stringify(state?.foreground)).toContain('fbbf24');
+        expect(state?.bold).toBe(true);
+    });
+
     it('stores without header when comparison line is present', async () => {
         parse('Walczy z Khurgiem.');
         parse('Wydaje ci sie, ze jestes duzo silniejszy, znacznie lepiej zbudowany i niewiele zreczniejszy niz czerwonoskory muskularny skaven.');

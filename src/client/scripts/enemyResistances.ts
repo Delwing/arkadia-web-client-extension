@@ -27,6 +27,11 @@ const MIN_OBJECT_MATCH_SCORE = 0.5;
 const RESIST_COLOR = createColorFormat("#ff6347");
 const VULNERABLE_COLOR = createColorFormat("#00ff7f");
 const WARNING_COLOR = createColorFormat("#ffa500");
+/** Shared with the knowledge level bars, so the "wiedza" lines read as one family. */
+const LEARN_MUTED_COLOR = createColorFormat("#94a3b8");
+const LEARN_CATEGORY_STYLE = { ...createColorFormat("#fbbf24"), bold: true };
+/** What goes between two categories; a bare " i " belongs to a category name. */
+const LEARN_SEPARATOR = /, | oraz o /g;
 
 const STEM_KIND: Record<string, ResistanceKind> = {
     odporn: "odporny",
@@ -214,6 +219,22 @@ export default function initEnemyResistances(
             void updateEnemyResistanceSnapshot(s => ({
                 entries: upsertEnemyResistance(s.entries, entry),
             }));
+            return line;
+        },
+        PARSER_TAG,
+    );
+
+    client.Triggers.registerTrigger(
+        /^Walczac z tym przeciwnikiem mogl(?:bys|abys) dowiedziec sie czegos wiecej o (.+)\.$/,
+        (line, m) => {
+            const listStart = m[0].length - m[1].length - 1;
+            line.color([0, line.length], LEARN_MUTED_COLOR);
+            let start = 0;
+            for (const sep of [...m[1].matchAll(LEARN_SEPARATOR), null]) {
+                const end = sep ? sep.index : m[1].length;
+                line.color([listStart + start, listStart + end], LEARN_CATEGORY_STYLE);
+                if (sep) start = end + sep[0].length;
+            }
             return line;
         },
         PARSER_TAG,
