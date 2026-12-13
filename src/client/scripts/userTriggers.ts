@@ -222,6 +222,12 @@ export interface SupportedEvent {
      * simply offer no placeholders rather than offering broken ones.
      */
     args?: EventArg[];
+    /**
+     * For an id with a `:value` suffix whose payload is an object: the payload
+     * field the suffix is compared to (`fishing.state:biting` → `state`).
+     * Without it the whole payload is compared, as `combatState:true` is.
+     */
+    valueField?: string;
 }
 
 const TRANSPORT_EVENT_ARGS: EventArg[] = [
@@ -281,6 +287,63 @@ export const SUPPORTED_EVENTS: SupportedEvent[] = [
         ],
     },
 
+    {
+        id: 'stunStart',
+        label: 'Ogłuszenie / oślepienie - start',
+        category: 'Walka',
+        description: 'Gdy zostaniesz ogłuszony albo oślepiony (także czarem, np. magiczna wichura).',
+    },
+    {
+        id: 'stunEnd',
+        label: 'Ogłuszenie / oślepienie - koniec',
+        category: 'Walka',
+        description: 'Gdy odzyskasz przytomność albo wzrok.',
+    },
+    {
+        id: 'weaponKnockedOff',
+        label: 'Broń wytrącona',
+        category: 'Walka',
+        description: 'Gdy ktoś wytrąci ci broń albo czar zmusi cię do jej wypuszczenia.',
+    },
+    {
+        id: 'weaponKnockedOffNekroTilea',
+        label: 'Broń wytrącona (nekromanta z Tilei)',
+        category: 'Walka',
+    },
+    {
+        id: 'weapon_state:true',
+        label: 'Broń dobyta',
+        category: 'Walka',
+        description: 'Gdy dobędziesz broni, także gdy klient pozna to po pierwszym twoim ciosie bronią.',
+    },
+    {
+        id: 'weapon_state:false',
+        label: 'Broń opuszczona',
+        category: 'Walka',
+        description: 'Gdy opuścisz broń, zostanie ci wytrącona albo walczysz bez broni. Także przy rozłączeniu.',
+    },
+    {
+        id: 'canWieldAfterKnockOff',
+        label: 'Można znów dobyć broni',
+        category: 'Walka',
+        description: 'Gdy po wytrąceniu broni gra pozwoli jej znów dobyć.',
+    },
+    {
+        id: 'tryingToBlock',
+        label: 'Ktoś próbuje mnie zablokować',
+        category: 'Walka',
+        description: 'Gdy ktoś przymierza się do odcięcia ci drogi ucieczki. Nie działa, gdy linie bloków są ukryte.',
+        args: [{ name: 'value', label: 'Kto', type: 'string' }],
+    },
+    {
+        id: 'hasBlocked',
+        label: 'Zablokowano mnie',
+        category: 'Walka',
+        description: 'Gdy ktoś zablokuje ci wyjście. Nie działa, gdy linie bloków są ukryte.',
+        args: [{ name: 'value', label: 'Treść', type: 'string' }],
+    },
+    { id: 'playerDeath', label: 'Śmierć postaci', category: 'Walka', description: 'Na linię „Umierasz.”.' },
+
     // Character condition. These exist so the built-in alerts can be bound to a
     // `push` macro deliberately — nothing reaches a paired device on its own.
     {
@@ -313,9 +376,159 @@ export const SUPPORTED_EVENTS: SupportedEvent[] = [
         args: [{ name: 'text', label: 'Treść alertu', type: 'string' }],
     },
 
+    {
+        id: 'spell.waning',
+        label: 'Czar słabnie',
+        category: 'Postać',
+        description: 'Gdy czar, pod którym jesteś, ostrzega, ile jeszcze potrwa ("efekt działania czaru ... powoli słabnie").',
+        args: [
+            { name: 'spell', label: 'Nazwa czaru', type: 'string' },
+            { name: 'seconds', label: 'Pozostałe sekundy (szacunkowo)', type: 'number' },
+        ],
+    },
+    {
+        id: 'spell.ended',
+        label: 'Czar się skończył',
+        category: 'Postać',
+        args: [{ name: 'spell', label: 'Nazwa czaru', type: 'string' }],
+    },
+
+    // Equipment
+    {
+        id: 'breakItem',
+        label: 'Sprzęt zniszczony',
+        category: 'Sprzęt',
+        description: 'Gdy pęknie lub rozpadnie się twoja broń albo zbroja (ta sama chwila, w której pojawia się bind).',
+        args: [
+            { name: 'text', label: 'Treść linii', type: 'string' },
+            { name: 'command', label: 'Komenda z bindu', type: 'string' },
+        ],
+    },
+    { id: 'pipeLit:true', label: 'Fajka zapalona', category: 'Sprzęt' },
+    {
+        id: 'pipeLit:false',
+        label: 'Fajka zgasła',
+        category: 'Sprzęt',
+        description: 'Gdy fajka wypali się sama albo ją zgasisz.',
+    },
+    {
+        id: 'lamp.warning',
+        label: 'Lampa - kończy się olej',
+        category: 'Sprzęt',
+        description: 'Przy każdym ostrzeżeniu o oleju w lampie: 120, 60, 30 i 10 sekund przed końcem. Jedno z nich wybierzesz warunkiem, np. {seconds} <= 30.',
+        args: [{ name: 'seconds', label: 'Pozostałe sekundy', type: 'number' }],
+    },
+    {
+        id: 'lampTimer:null',
+        label: 'Lampa zgasła',
+        category: 'Sprzęt',
+        description: 'Gdy lampa wypali się, zgaśnie w wodzie albo ją zgasisz.',
+    },
+
+    // Team
+    {
+        id: 'teamChange',
+        label: 'Zmiana w drużynie',
+        category: 'Drużyna',
+        description: 'Gdy ktoś dołączy, odejdzie albo zmieni się prowadzący.',
+    },
+    { id: 'team.leader:true', label: 'Zaczynam prowadzić drużynę', category: 'Drużyna' },
+    { id: 'team.leader:false', label: 'Przestaję prowadzić drużynę', category: 'Drużyna' },
+    {
+        id: 'player.linkdead',
+        label: 'Ktoś traci kontakt z rzeczywistością',
+        category: 'Drużyna',
+        description: 'Na linię „... traci kontakt z rzeczywistością.”. Żeby reagować tylko na drużynę, dodaj warunek {team} jest true.',
+        args: [
+            { name: 'name', label: 'Imię', type: 'string' },
+            { name: 'stayed', label: 'Pozostał w świecie', type: 'boolean' },
+            { name: 'team', label: 'Z mojej drużyny', type: 'boolean' },
+        ],
+    },
+    {
+        id: 'chat.message',
+        label: 'Nowa wiadomość w czacie',
+        category: 'Drużyna',
+        description: 'Przy każdej wiadomości, która trafia do okna czatu.',
+        args: [
+            { name: 'text', label: 'Treść', type: 'string' },
+            { name: 'team', label: 'Od drużyny', type: 'boolean' },
+        ],
+    },
+
+    // World
+    {
+        id: 'enterLocation',
+        label: 'Wejście na lokację (mapa)',
+        category: 'Świat',
+        description: 'Gdy mapa ustawi cię na lokacji, także po przejściu na tę samą.',
+        args: [
+            { name: 'id', label: 'Numer lokacji na mapie', type: 'number' },
+            { name: 'direction', label: 'Kierunek', type: 'string' },
+        ],
+    },
+    {
+        id: 'clock.daylightChange:sunrise',
+        label: 'Wschód słońca',
+        category: 'Świat',
+        description: 'Gdy na lokacji zrobi się jasno (według GMCP Room.Time).',
+        valueField: 'type',
+        args: [{ name: 'domain', label: 'Kalendarz (Empire/Ishtar)', type: 'string' }],
+    },
+    {
+        id: 'clock.daylightChange:sunset',
+        label: 'Zachód słońca',
+        category: 'Świat',
+        description: 'Gdy na lokacji zrobi się ciemno (według GMCP Room.Time).',
+        valueField: 'type',
+        args: [{ name: 'domain', label: 'Kalendarz (Empire/Ishtar)', type: 'string' }],
+    },
+    {
+        id: 'systemRebirth',
+        label: 'Odrodzenie świata',
+        category: 'Świat',
+        description: 'Gdy gra poda czas ostatniego odrodzenia świata.',
+        args: [{ name: 'value', label: 'Czas odrodzenia (sekundy unix)', type: 'number' }],
+    },
+    {
+        id: 'package.expired',
+        label: 'Paczka - minął czas',
+        category: 'Świat',
+        args: [{ name: 'recipient', label: 'Adresat', type: 'string' }],
+    },
+
+    // Activities
+    {
+        id: 'fishing.state:biting',
+        label: 'Ryba bierze',
+        category: 'Zajęcia',
+        valueField: 'state',
+    },
+    {
+        id: 'fishing.state:idle',
+        label: 'Koniec łowienia',
+        category: 'Zajęcia',
+        description: 'Gdy przestaniesz łowić: ryba złowiona, zerwana albo wędka zwinięta.',
+        valueField: 'state',
+    },
+    { id: 'herbs.build.done', label: 'Liczenie ziół - gotowe', category: 'Zajęcia' },
+    {
+        id: 'herbs.build.failed',
+        label: 'Liczenie ziół - błąd',
+        category: 'Zajęcia',
+        args: [{ name: 'reason', label: 'Powód', type: 'string' }],
+    },
+
     // Connection
     { id: 'client.connect', label: 'Połączenie', category: 'Połączenie' },
     { id: 'client.disconnect', label: 'Rozłączenie', category: 'Połączenie' },
+    {
+        id: 'player.character',
+        label: 'Zalogowanie postaci',
+        category: 'Połączenie',
+        description: 'Gdy zaczyna się sesja postaci (po zalogowaniu), nie przy każdym Char.Info.',
+        args: [{ name: 'value', label: 'Imię postaci', type: 'string' }],
+    },
 
     // Timers. Each fires once per countdown; the per-tick events that drive
     // the on-screen timers are deliberately not offered.
@@ -340,6 +553,8 @@ export const SUPPORTED_EVENTS: SupportedEvent[] = [
     },
 
     // Transport
+    { id: 'transport.onBoard:true', label: 'Wsiadam do pojazdu', category: 'Transport' },
+    { id: 'transport.onBoard:false', label: 'Wysiadam z pojazdu', category: 'Transport' },
     {
         id: 'transport.stop',
         label: 'Postój (na pokładzie)',
@@ -856,12 +1071,20 @@ export default function initUserTriggers(client: Client) {
 
             if (triggerType === 'event' && item.event) {
                 // Event-based trigger
-                const [eventName, eventValue] = canonicalEventId(item.event).split(':');
+                const eventId = canonicalEventId(item.event);
+                const [eventName, eventValue] = eventId.split(':');
+                const valueField = SUPPORTED_EVENTS.find(e => e.id === eventId)?.valueField;
 
                 const handler = (data: unknown) => {
-                    // For events like 'combatState:true', check the value
                     if (eventValue !== undefined) {
-                        if (String(data) !== eventValue) return;
+                        // 'combatState:true' compares the payload, 'fishing.state:biting' one of its fields
+                        const actual = valueField && typeof data === 'object' && data !== null
+                            ? (data as Record<string, unknown>)[valueField]
+                            : data;
+                        if (String(actual) !== eventValue) return;
+                    } else if (data === null) {
+                        // A null payload is a reset ('breakItem' clearing its bind), not the event
+                        return;
                     }
                     if (item.conditions?.some(c => c.arg && !evaluateCondition(c, data))) return;
                     applyEventMacros(client, item.macros, data, item.event);

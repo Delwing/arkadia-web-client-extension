@@ -330,6 +330,20 @@ export interface KnownEvents {
     /** The cover cooldown ran out. Fires once per cooldown, unlike the per-tick `coverTimer`. */
     "cover.ready": void;
     "breakItem": { text: string; command?: string } | null;
+    /** Once at each oil warning (120, 60, 30 and 10 s left), unlike the per-tick `lampTimer`. */
+    "lamp.warning": { seconds: number };
+    /** A spell we are under says how long it has left (see spellEffects.ts). */
+    "spell.waning": { spell: string; seconds: number };
+    /** A spell we are under ended. */
+    "spell.ended": { spell: string };
+    /** The package's delivery time ran out. */
+    "package.expired": { recipient: string };
+    /** Someone lost contact with reality; `stayed` = still in the world (linkdead). */
+    "player.linkdead": { name: string; stayed: boolean; team: boolean };
+    /** We started or stopped leading the team. Fires on the change only, unlike `isTeamLeader`. */
+    "team.leader": boolean;
+    /** `chat.newMessage` as plain fields, for event triggers. */
+    "chat.message": { text: string; team: boolean };
     "pipeLit": boolean;
     "packageStatus": PackageStatus | null;
     "releaseGuard": boolean;

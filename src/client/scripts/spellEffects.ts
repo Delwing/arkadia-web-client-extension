@@ -83,6 +83,7 @@ export default function initSpellEffects(client: Client) {
             endsAt.set(matches[1], client.now() + left * 1000);
             ensureTicking();
             emit();
+            client.sendEvent('spell.waning', { spell: matches[1], seconds: left });
         }
         return line.color([0, line.length], WANING_COLOR).prefix(PREFIX, WANING_COLOR);
     }, tag);
@@ -91,6 +92,7 @@ export default function initSpellEffects(client: Client) {
         if (endsAt.delete(matches[1])) {
             emit();
         }
+        client.sendEvent('spell.ended', { spell: matches[1] });
         return line.color([0, line.length], ENDED_COLOR).prefix(PREFIX, ENDED_COLOR);
     }, tag);
 

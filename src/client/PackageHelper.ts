@@ -393,6 +393,7 @@ export default function initPackageHelper(client: Client) {
             if (left <= 0 && timer) {
                 clearInterval(timer)
                 timer = undefined
+                client.sendEvent('package.expired', {recipient: currentPackage!.name})
             }
         }
         update()

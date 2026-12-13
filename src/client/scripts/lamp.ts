@@ -33,6 +33,7 @@ export default function initLamp(client: Client) {
         client.sendEvent('lampTimer', seconds)
         if (WARNING_TIMES.includes(seconds)) {
             client.println(` >> W lampie zostalo oleju na ${secondsToClock(seconds)}.`)
+            client.sendEvent('lamp.warning', { seconds })
         }
         if (BEEP_TIMES.includes(seconds)) {
             client.sendEvent("sound:category", "lamp")

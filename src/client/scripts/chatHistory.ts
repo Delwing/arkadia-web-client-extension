@@ -82,6 +82,8 @@ export default function initChatHistory(client: Client, aliases?: { pattern: Reg
         }
         // Notify popup of new message
         eventBus.emit("chat.newMessage", entry);
+        // The same message with plain fields, for event triggers and their {text}.
+        eventBus.emit("chat.message", { text: buffer.text, team: isTeamMember });
     }
 
     function serializeHistory(): SerializedChatEntry[] {

@@ -25,6 +25,7 @@ export default class TeamManager {
     private tag = 'teamManager';
     private accumulatedObjectsData = new Map<number, ObjectData>();
     playerNum?: number;
+    private wasLeader = false;
     private leaderAttackTargetId?: number;
     private avatarAttackTargetId?: number;
     private attackTargetId?: number;
@@ -289,6 +290,17 @@ export default class TeamManager {
         }
 
         this.client.sendEvent("isTeamLeader", this.getLeaderId() === this.playerNum);
+        this.announceLeader(this.isLeader());
+    }
+
+    /**
+     * `isTeamLeader` repeats on every objects.data; `team.leader` fires only when
+     * leading actually starts or stops, so a user trigger can bind to it.
+     */
+    private announceLeader(isLeader: boolean) {
+        if (isLeader === this.wasLeader) return;
+        this.wasLeader = isLeader;
+        this.client.sendEvent('team.leader', isLeader);
     }
 
     private registerTriggers() {
@@ -446,6 +458,7 @@ export default class TeamManager {
             this.client.sendEvent('teamChange');
             this.client.sendEvent('isTeamLeader', false);
         }
+        this.announceLeader(false);
         if (hadLeaderTarget) {
             this.client.sendEvent('teamLeaderTargetAvatar');
         }

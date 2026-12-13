@@ -1,4 +1,6 @@
 import { vi } from 'vitest';
+import { readdirSync, readFileSync } from 'fs';
+import { join, resolve } from 'path';
 import initUserTriggers, {
     BUILT_IN_MACRO_TYPES,
     isMacroType,
@@ -325,6 +327,40 @@ describe('userTriggers', () => {
 
     client.sendEvent('gmcp.char.state', { hp: 3 });
     expect(client.sendCommand).toHaveBeenCalledWith('powiedz hp 3');
+  });
+
+  test('a null payload is a reset, not the event', () => {
+    const client = new FakeClient();
+    initUserTriggers((client as unknown) as any);
+    globalStorage.set('triggers', [
+      { type: 'event', event: 'breakItem', macros: [{ type: 'command', command: 'napraw {command}' }] },
+      { type: 'event', event: 'lampTimer:null', macros: [{ type: 'command', command: 'zapal lampe' }] },
+    ]);
+
+    client.sendEvent('breakItem', null);
+    client.sendEvent('lampTimer', 42);
+    expect(client.sendCommand).not.toHaveBeenCalled();
+
+    client.sendEvent('breakItem', { text: 'Miecz peka!', command: 'miecz' });
+    client.sendEvent('lampTimer', null);
+    expect(client.sendCommand.mock.calls).toEqual([['napraw miecz'], ['zapal lampe']]);
+  });
+
+  test('a value suffix compares the declared payload field', () => {
+    const client = new FakeClient();
+    initUserTriggers((client as unknown) as any);
+    globalStorage.set('triggers', [
+      { type: 'event', event: 'fishing.state:biting', macros: [{ type: 'command', command: 'zatnij' }] },
+      { type: 'event', event: 'clock.daylightChange:sunset', macros: [{ type: 'command', command: 'zapal lampe {domain}' }] },
+    ]);
+
+    client.sendEvent('fishing.state', { state: 'fishing', castTimestamp: 1 });
+    client.sendEvent('clock.daylightChange', { domain: 'Empire', type: 'sunrise' });
+    expect(client.sendCommand).not.toHaveBeenCalled();
+
+    client.sendEvent('fishing.state', { state: 'biting', castTimestamp: 1 });
+    client.sendEvent('clock.daylightChange', { domain: 'Empire', type: 'sunset' });
+    expect(client.sendCommand.mock.calls).toEqual([['zatnij'], ['zapal lampe Empire']]);
   });
 
   test('conditions gate event macros', () => {
@@ -725,4 +761,129 @@ describe('macro types', () => {
     it('lists only built-in types as lineless', () => {
         for (const type of LINELESS_MACRO_TYPES) expect(BUILT_IN_MACRO_TYPES).toContain(type);
     });
+});
+
+/**
+ * Every event the client raises is either offered in the event-trigger picker
+ * (`SUPPORTED_EVENTS`) or listed here as internal, so a new game event cannot
+ * be forgotten: this test fails until someone decides which it is.
+ *
+ * Internal means plumbing (popups, map rendering, sync, playback, requests
+ * between modules), a per-tick or repeating state an offered one-shot stands
+ * in for, or a command sent by the UI. For a per-tick event, add a one-shot to
+ * offer instead (`lamp.warning` next to `lampTimer`, `team.leader` next to
+ * `isTeamLeader`).
+ */
+describe('event-trigger coverage', () => {
+  const REPO_ROOT = resolve(__dirname, '../../..');
+
+  const INTERNAL_PATTERNS = [/\.popup\.(open|toggle|closed)$/, /^request[A-Z]/];
+
+  const INTERNAL_EVENTS = new Set([
+    // client and socket plumbing
+    'buffer-sent', 'output-sent', 'flushLines', 'line-start', 'message', 'printLine', 'command', 'sendCommand',
+    'commandInput.fill', 'socket.incoming', 'socket.outgoing', 'socket.sent', 'telnet.echo', 'gmcp', 'ping',
+    'pingHistory', 'proxy.clockOffset', 'proxy.session', 'error', 'open', 'close', 'reset', 'player.objectNum',
+    'parsedNums', 'parsedObjects', 'contentWidth', 'lineTrace.enable', 'lineTrace.entry', 'automation.runScript',
+    'plugin:loaded', 'plugin:error', 'plugin:destroyed', 'pluginButtonMacroStateChanged', 'pluginButtonMacrosChanged',
+    'pluginLocationNote.changed', 'pluginTriggerMacrosChanged', 'helperBind', 'helperHotkey',
+    // sound, speech, notifications, layout
+    'playSound', 'sound:category', 'sound:muted', 'sound:play', 'tts:speak', 'tts:stop', 'notify', 'notify.dismiss',
+    'layout.toggleLock', 'layoutManagerStateChanged', 'widgets.edit', 'desktopButtonsSettings', 'mobileButtonsSettings',
+    'mobileButtonsResetPosition', 'multibinds', 'executeFunctionalBind', 'functionalBindState', 'highlights',
+    'compassRose.box',
+    // object list
+    'objectList.pipActiveChanged', 'objectList.showCoverTimer', 'objectList.showOrderTimer',
+    'objectList.showWeaponState', 'objectList.showZaskTimer', 'objectList.togglePip', 'objectListDemo.setQueue',
+    'objectListViewMode', 'objects.linkdead',
+    // map and walking
+    'map.centerOn', 'map.setLocation', 'mapAlwaysShowNote', 'mapCarriageBlocks', 'mapDataChanged', 'mapHighlights',
+    'mapLabelVisibility', 'mapLocationLabel', 'mapLostRooms', 'mapMove', 'mapParkedCarriages', 'mapPath',
+    'mapPositionLost', 'mapReady', 'mapShowAreaExitLabels', 'mapShowCarriageBlocks', 'mapShowGrid',
+    'mapShowTransportStops', 'mapTransportHops', 'renderMapLocation', 'refreshPositionWhenAble', 'visitedRooms.added',
+    'moveModeChanged', 'stepBack', 'followSpecialExit', 'routePlanned', 'leadTo', 'leadToByInternalId',
+    'leadToWithTransport', 'clearLeadTo', 'switchLeadMode', 'locationNote.changed', 'locationNote.edit',
+    'locationNote.open', 'shortcuts.addWithRoom', 'tripPlanner.addStop', 'tripPlanner.leadTo', 'walker.faster',
+    'walker.resume', 'walker.setDelay', 'walker.slower', 'walker.stop', 'walker.update', 'pauserStart', 'pauserEnd',
+    // transport and carriages (one-shots offered: transport.*)
+    'transport.target', 'transportArrival', 'transportDeparture', 'transportRoute', 'transportTimer', 'transportDebug',
+    'transportDebug.toggle', 'transportTimesDebug', 'transportTimesDebug.request', 'transportTimesDebug.resetLeg',
+    'carriageBlocks.changed', 'carriageModeChanged', 'carriageRoute', 'carriageRouteStep', 'carriages.remove',
+    'carriages.request', 'carriages.updated',
+    // combat plumbing (offered: kill, combatState, stunStart, weapon_state...)
+    'addToAttackQueue', 'removeFromAttackQueue', 'clearAttackQueue', 'attackQueueChange', 'attackMode',
+    'ateamFightingWithNoWeapon', 'combat.cleared', 'combat.gag', 'combat.newMessage', 'combat.settingsChanged',
+    'combatTimer', 'cover.event', 'cover.state', 'coverTimer', 'zaskTimer', 'orderTimer', 'maneuverAttempted',
+    'releaseGuard', 'teamLeaderTargetAvatar', 'teamLeaderTargetNoAvatar', 'teamPanelStatus', 'isTeamLeader',
+    // per-tick or repeating state an offered one-shot stands in for
+    'spellEffects', 'packageStatus', 'worldDestructionTimer', 'clock.update', 'clock.parsedTime',
+    'clock.setTime', 'clock.mismatch', 'clock.domain.active', 'clock.sunrise', 'clock.sunset', 'sunTracker.updated',
+    'chat.newMessage', 'chat.cleared',
+    // fishing commands sent by the fishing window (offered: fishing.state)
+    'fishing.cast', 'fishing.pull', 'fishing.strike',
+    // herbs, inventory and data windows
+    'herbApplicationChanged', 'herbCounts', 'herbManagerClose', 'herbManagerOpen', 'containers.listed',
+    'inventory.action', 'inventory.failed', 'inventory.inspect', 'inventory.moved', 'inventory.read',
+    'inventory.refresh', 'inventory.updated', 'inventory.verify', 'armor.updated', 'loot.cleared', 'loot.ground.open',
+    'cechy.enableModifiers', 'cechy.history.updated', 'cechy.read', 'contracts.remove', 'contracts.updated',
+    'deposits.updated', 'oswajanie.updated', 'postepy.updated', 'postepy2.updated', 'profession.updated',
+    'stat.cleared', 'stat.updated', 'zabici.updated', 'zabici2.updated', 'zlom.snapshotReplaced', 'zlom.updated',
+    'npc', 'knowledgeBookReport', 'knowledgeBookReportAction', 'knowledgeDetailsReport', 'knowledgeDetailsUpdated',
+    'knowledgeEvents.changed', 'knowledgeHints', 'knowledgeReport', 'knowledgeReportAction',
+    'knowledgeReportCurrentLibrary', 'knowledgeTickEvent', 'wiedzaImportBooks', 'wiedzaImportLibraries',
+    'wiedzaImportTotalLevels',
+    // mail
+    'poczta.delete', 'poczta.deleted', 'poczta.fetch', 'poczta.letter.loaded', 'poczta.loaded', 'poczta.read',
+    'letterComposer', 'letterComposer.preview', 'letterComposer.submit',
+    // sync and recordings
+    'firebase.autosync.pending', 'firebase.listener.status', 'firebase.sync.applied', 'firebase.sync.conflict',
+    'firebase.sync.error', 'firebase.sync.metadata', 'firebase.sync.pendingPassphrase', 'firebase.sync.uploaded',
+    'recording.auto.start', 'recording.auto.stop', 'recording.loaded', 'recording.request', 'recording.request.done',
+    'recording.start', 'recording.stop', 'playback.event', 'playback.incomingData', 'playback.index',
+    'playback.loop.updated', 'playback.pause', 'playback.resume', 'playback.speed', 'playback.start', 'playback.stop',
+    'playback.timer',
+  ]);
+
+  /** The keys of `KnownEvents`, plus every literal event name `src/client` raises. */
+  function raisedEvents(): Set<string> {
+    const events = new Set<string>();
+    const source = readFileSync(join(REPO_ROOT, 'src/shared/events/clientEvents.ts'), 'utf8');
+    const start = source.indexOf('export interface KnownEvents {');
+    const block = source.slice(start, source.indexOf('\n}', start));
+    for (const m of block.matchAll(/^ {4}"([^"]+)"\??:/gm)) events.add(m[1]);
+
+    const walk = (dir: string): string[] => readdirSync(dir, { withFileTypes: true }).flatMap(entry =>
+      entry.isDirectory() ? walk(join(dir, entry.name)) : /\.tsx?$/.test(entry.name) ? [join(dir, entry.name)] : []);
+    for (const file of walk(join(REPO_ROOT, 'src/client'))) {
+      for (const m of readFileSync(file, 'utf8').matchAll(/(?:sendEvent|eventBus\.emit)\(\s*["']([^"'`]+)["']/g)) {
+        events.add(m[1]);
+      }
+    }
+    return events;
+  }
+
+  const offered = new Set(SUPPORTED_EVENTS.map(e => e.id.split(':')[0]));
+  const isGmcp = (event: string) => event.startsWith('gmcp.') || event.startsWith('gmcp_msg.');
+
+  it('offers or marks internal every event the client raises', () => {
+    const unclassified = [...raisedEvents()].filter(event =>
+      !offered.has(event)
+      && !isGmcp(event)
+      && !INTERNAL_EVENTS.has(event)
+      && !INTERNAL_PATTERNS.some(p => p.test(event)));
+    expect(unclassified).toEqual([]);
+  });
+
+  it('does not mark an offered event internal', () => {
+    expect([...INTERNAL_EVENTS].filter(event => offered.has(event))).toEqual([]);
+  });
+
+  it('lists no internal event the client no longer raises', () => {
+    const raised = raisedEvents();
+    expect([...INTERNAL_EVENTS].filter(event => !raised.has(event))).toEqual([]);
+  });
+
+  it('gives every value-field event a value suffix', () => {
+    expect(SUPPORTED_EVENTS.filter(e => e.valueField && !e.id.includes(':')).map(e => e.id)).toEqual([]);
+  });
 });

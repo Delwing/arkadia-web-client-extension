@@ -138,6 +138,11 @@ export default function initLostTeamMates(client: Client) {
             if (matches) {
                 const name = matches[1];
                 const stayed = /Mimo to/.test(matches[0]);
+                client.sendEvent("player.linkdead", {
+                    name,
+                    stayed,
+                    team: Boolean(client.TeamManager?.isInTeam?.(name)),
+                });
                 if (stayed) {
                     const id = findVisibleObjectId(name);
                     if (id !== undefined) setLinkdead(id, true);
