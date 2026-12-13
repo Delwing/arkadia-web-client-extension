@@ -65,6 +65,12 @@ describe('coin colors trigger', () => {
     expect(colored('Wyjmujesz zlote monety.')).toBe('zlote');
   });
 
+  test('does not color a compound colour or another item before the coins', () => {
+    expect(colored('Masz trzy zamkniete czarno-zlote zdobione woreczki.')).toBe('');
+    expect(colored('Masz trzy zamkniete czarno-zlote zdobione woreczki i 20 zlotych monet.')).toBe('20 zlotych');
+    expect(colored('Masz zlote woreczki, 5 srebrnych monet.')).toBe('5 srebrnych');
+  });
+
   test('does not color across sentences', () => {
     expect(colored('Widzisz zlote runo. Lezy tu moneta.')).toBe('');
   });

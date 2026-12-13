@@ -44,11 +44,14 @@ export const COIN_QUANTITY = `(?:\\d+|${NUMBER_WORDS}|${VAGUE})`;
 
 // Singular and plural in every case the game uses: zlota, zlote, zlotej, zlotych, zlotymi
 const ADJECTIVE_ENDING = "(?:a|e|ej|ych|ymi)";
-// "monet" further on in the same sentence: "11 zlotych, 15 srebrnych i 8 miedzianych monet"
-const FOLLOWED_BY_COINS = "(?=[\\w\\s,]*\\bmonet)";
+const METALS = "(?:mithrylow|zlot|srebrn|miedzian)\\w*";
+// "monet" further on, with only other coins between: "11 zlotych, 15 srebrnych i 8 miedzianych monet",
+// not another item: "czarne woreczki, 20 zlotych monet" must not colour "czarne"
+const FOLLOWED_BY_COINS = `(?=(?:\\s*,?\\s+(?:i\\s+)?(?:${COIN_QUANTITY}\\s+)?${METALS})*\\s+monet)`;
 
+// Not the second half of a compound colour: "czarno-zlote woreczki"
 const coinPattern = (stem: string) =>
-    new RegExp(`(?:\\b${COIN_QUANTITY}\\s+)?\\b${stem}${ADJECTIVE_ENDING}\\b${FOLLOWED_BY_COINS}`, "i");
+    new RegExp(`(?:\\b${COIN_QUANTITY}\\s+)?(?<!-)\\b${stem}${ADJECTIVE_ENDING}\\b${FOLLOWED_BY_COINS}`, "i");
 
 export default function initCoinColors(client: Client) {
     const tag = "coinColors";
