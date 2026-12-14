@@ -311,3 +311,74 @@ describe('stagecoach direction at a mid-route village', () => {
     expect(lastTimerLabel()).toBe('Montlac → Quenelles');
   });
 });
+
+describe('Blaviken quay: bryczka and drakkar', () => {
+  let client: FakeClient;
+  let parse: (line: string, type?: string) => AnsiAwareBuffer | null;
+
+  // 4060 is Jacob's quay in Blaviken; the drakkar is seen there as "Smukly drakkar".
+  beforeEach(() => {
+    localStorage.clear();
+    characterStorage.setCharacter('TestChar');
+    client = new FakeClient();
+    initTransportTracker((client as unknown) as any);
+    parse = (line: string, type = '') =>
+      Triggers.prototype.parseLine.call(client.Triggers, new AnsiAwareBuffer(line), type);
+    client.sendEvent('enterLocation', { id: 4060 });
+    parse('Smukly drakkar i niewielka odkryta bryczka.', 'room.contents.object');
+  });
+
+  test('an action kept from before sitting down still drives aboard', () => {
+    const before = client.transportBind.callback!;
+    expect(client.transportBind.label).toBe('wem;kup bilet;wsiadz na statek;wlm [Blaviken - Blekitna Wstega]');
+    client.carriageMode = true;
+    before();
+    expect(client.sendCommand.mock.calls.map(c => c[0])).toEqual(['wem', 'kup bilet', 'wjedz na statek', 'wlm']);
+  });
+
+  test('the drakkar sailing off takes its board bind along', () => {
+    parse('Smukly drakkar odbija od brzegu.');
+    expect(client.transportBind.label).toBeNull();
+  });
+
+  test('another vessel sailing off leaves the bind alone', () => {
+    parse('Wielka galera odbija od brzegu.');
+    expect(client.transportBind.label).toContain('[Blaviken - Blekitna Wstega]');
+  });
+});
+
+describe('functional bind with the carriage script', () => {
+  test('first press sits in the bryczka, second drives aboard', async () => {
+    const { FunctionalBindManager } = await import('@client/scripts/functionalBind');
+    const { default: initCarriage } = await import('@client/scripts/carriage');
+    localStorage.clear();
+    characterStorage.setCharacter('TestChar');
+    characterStorage.set('carriages' as any, {
+      'niewielk odkryt bryczka': {
+        name: 'niewielka odkryta bryczke', leasedAt: 0, leasedIn: null, rent: null, deposit: null, parkedIn: 4060, driving: false,
+      },
+    } as any);
+    const client = new FakeClient() as any;
+    client.print = jest.fn();
+    client.registerCommandHook = () => {};
+    client.moveModeButton = document.createElement('input');
+    client.Map = { currentRoom: { id: 4060 }, setMapRoomById: jest.fn(), tryGetMapReader: () => null, getAreaName: () => '' };
+    client.FunctionalBind = new FunctionalBindManager(client);
+    initTransportTracker(client);
+    initCarriage(client);
+    const parse = (line: string, type = '') =>
+      Triggers.prototype.parseLine.call(client.Triggers, new AnsiAwareBuffer(line), type);
+    const press = () => window.dispatchEvent(new KeyboardEvent('keydown', { code: 'BracketRight', key: ']', bubbles: true }));
+    const sent = () => client.sendCommand.mock.calls.map((c: string[]) => c[0]);
+
+    client.sendEvent('enterLocation', { id: 4060 });
+    parse('Smukly drakkar i niewielka odkryta bryczka.', 'room.contents.object');
+    press();
+    expect(sent()).toEqual(['usiadz w bryczce']);
+
+    client.sendCommand.mockClear();
+    parse('Siadasz w niewielkiej odkrytej bryczce.');
+    press();
+    expect(sent()).toEqual(['wem', 'kup bilet', 'wjedz na statek', 'wlm']);
+  });
+});

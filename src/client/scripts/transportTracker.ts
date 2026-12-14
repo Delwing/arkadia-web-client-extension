@@ -105,7 +105,12 @@ const CARRIAGE_BOARD_RE = /\b[wW]jezdzasz (?:.* )?na poklad (.+)\.$/;
 const CARRIAGE_DISEMBARK_RE = /\b[zZ]jezdzasz (?:.* )?na brzeg\.$/;
 /** Bare vessel noun as it appears in a ship's exit line ("Schodzisz z brygu." → "brygu"). */
 const VESSEL_NOUN_RE = /^Schodzisz ze? (\S+)\.$/;
-const EXIT_FAILURE_RE = /^Wolisz nie probowac wysiasc z jadacego .*\.$/;
+/**
+ * A vessel leaving the quay as seen from the shore names itself the way the room does
+ * ("Smukly drakkar odbija od brzegu."), unlike the bare noun a passenger sees on board.
+ */
+const SHORE_DEPARTURE_RE = /^(.+) odbija od brzegu\.$/;
+const EXIT_FAILURE_RE =/^Wolisz nie probowac wysiasc z jadacego .*\.$/;
 const ABORT_RE = /^Jednym susem przesadzasz burte .* i wskakujesz do wody\. Po chwili udaje ci sie doplynac z powrotem do brzegu\.$/;
 const FOLLOW_EXIT_RE = /[pP]odazasz za .* na zewnatrz\.$/;
 const EXIT_TIMEOUT_MS = 30_000;
@@ -602,6 +607,28 @@ class Tracker {
         return { stopIdx, startedAt: this.client.now() };
     }
 
+    /** Whether a vessel named as on the room's object line is this def's, by its standing patterns. */
+    private isStandingVessel(def: Def, vessel: string): boolean {
+        return (def.standing_patterns ?? []).some(pattern => pattern.startsWith('^')
+            ? new RegExp(pattern, 'i').test(vessel)
+            : vessel.toLowerCase().startsWith(pattern.toLowerCase()));
+    }
+
+    /**
+     * The ship we were offered a board bind for left without us. The bind would only buy a ticket
+     * from a captain who is gone and board a deck that is not there, so it goes; the next arrival
+     * at the quay offers it again.
+     */
+    private onShoreDeparture(vessel: string): void {
+        const last = this.lastBind;
+        if (last?.kind !== 'board') return;
+        if (this.state.kind !== 'idle' && this.state.kind !== 'pending') return;
+        if (!this.isStandingVessel(last.def, vessel)) return;
+        console.log(`${LOG} ${last.def.name} left the quay without us`);
+        if (this.state.kind === 'pending') this.goIdle();
+        else this.clearBind();
+    }
+
     private onExit(def: Def): void {
         if (this.state.kind !== 'on_board' || this.state.def !== def) return;
         const { next } = this.state;
@@ -768,13 +795,15 @@ class Tracker {
         if (!raw?.length) return;
         if (sound) this.client.sendEvent('sound:category', 'transport');
         this.lastBind = { kind: 'board', def, uncertain };
-        const base = this.client.carriageMode ? raw.map(carriageCommand) : raw;
-        const cmds = this.withTeamTickets(base);
+        const commands = () => this.withTeamTickets(this.client.carriageMode ? raw.map(carriageCommand) : raw);
         const name = uncertain ? `${def.name} (?)` : def.name;
-        const label = `${cmds.join(';')} [${name}]`;
+        const label = `${commands().join(';')} [${name}]`;
         this.client.FunctionalBind.setCategory('transport', label, () => {
-            // Recomputed at press time - teammates may have arrived or left since the bind was set.
-            this.withTeamTickets(base).forEach(cmd => this.client.sendCommand(cmd));
+            // Recomputed at press time: teammates may have arrived or left, and sitting down in a
+            // wagon since the bind was set turns "wsiadz" into "wjedz". A copy of this action can
+            // outlive the re-render that follows the mode change - the printed bind line keeps the
+            // one it was printed with - so the wording must not be fixed here.
+            commands().forEach(cmd => this.client.sendCommand(cmd));
         }, false);
     }
 
@@ -790,10 +819,11 @@ class Tracker {
         if (!def.exitCommand) return;
         if (sound) this.client.sendEvent('sound:category', 'transport');
         this.lastBind = { kind: 'exit', def, stopIdx };
-        const cmd = this.client.carriageMode ? carriageCommand(def.exitCommand) : def.exitCommand;
-        const label = `${cmd} [${destLabel(def, stopIdx)}]`;
+        const exitCommand = def.exitCommand;
+        const command = () => this.client.carriageMode ? carriageCommand(exitCommand) : exitCommand;
+        const label = `${command()} [${destLabel(def, stopIdx)}]`;
         this.client.FunctionalBind.setCategory('transport', label, () => {
-            this.client.sendCommand(cmd);
+            this.client.sendCommand(command());
         }, false);
     }
 
@@ -1068,6 +1098,12 @@ class Tracker {
 
         this.client.Triggers.registerTrigger(CARRIAGE_DISEMBARK_RE, line => {
             if (this.state.kind === 'on_board' || this.state.kind === 'exiting') this.goIdle();
+            return line;
+        }, 'transport');
+
+        // The ship we stand next to sails off
+        this.client.Triggers.registerTrigger(SHORE_DEPARTURE_RE, (line, matches) => {
+            if (matches?.[1]) this.onShoreDeparture(matches[1]);
             return line;
         }, 'transport');
 
