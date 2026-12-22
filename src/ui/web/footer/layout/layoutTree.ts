@@ -28,12 +28,13 @@ const clamp = (value: unknown, min: number, max: number): number | undefined =>
  * The layout with the player's tweaks applied (see FooterLayoutTweaks). Only
  * what a layout already has is adjusted: a width share goes to nodes that had
  * one, a grid's rows to a grid; the main chips are the `rest` block. Values
- * out of range are pulled into it, nonsense ones ignored.
+ * out of range are pulled into it, nonsense ones ignored; 0 vitals per line is
+ * "automatic", the layout's own.
  */
 export function tweakLayout(layout: FooterLayout, tweaks: FooterLayoutTweaks | undefined): FooterLayout {
   if (!tweaks) return layout;
   const rows = clamp(tweaks.chipRows, 1, 8);
-  const perRow = clamp(tweaks.vitalsPerRow, 1, 11);
+  const perRow = tweaks.vitalsPerRow === 0 ? undefined : clamp(tweaks.vitalsPerRow, 1, 11);
   const compassWidth = clamp(tweaks.compassWidth, 5, 40);
   const chipsWidth = clamp(tweaks.chipsWidth, 10, 80);
   const vitalsWidth = Math.max(10, 100 - (compassWidth ?? 14) - (chipsWidth ?? 46));

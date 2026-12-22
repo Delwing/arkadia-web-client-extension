@@ -22,7 +22,8 @@ export const STOCK_FOOTER_LAYOUT: FooterLayout = {
 /**
  * The Kuźnia plate (Piętrowy): the location binds (always there, so the plate keeps
  * its height) with the reconnect chip at their end, then the chips, then the
- * vitals with Postępy as a full-width bar under them.
+ * vitals, as many to a line as fit unless the player says how many, with
+ * Postępy as a bar under them.
  */
 export const FORGE_FOOTER_LAYOUT: FooterLayout = {
   bands: [
@@ -33,7 +34,7 @@ export const FORGE_FOOTER_LAYOUT: FooterLayout = {
       ],
     },
     { children: [{ type: "block", block: "chips", items: "rest", arrange: "wrap" }] },
-    { children: [{ type: "block", block: "vitals", improveBar: true }] },
+    { children: [{ type: "block", block: "vitals", perRow: 0, improveBar: true }] },
   ],
 };
 

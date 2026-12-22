@@ -1,125 +1,116 @@
 import type { CSSProperties } from 'react';
-import { getColorLevel } from '@web/colors';
+import type { FooterVitalsBlock } from '@shared/footerLayoutTypes';
 import { useCharForm, useCharState } from '@web-ui/footer/charStateStore.ts';
 import { PREVIEW_CHAR_STATE, useFooterPreview } from '@web-ui/footer/layout/previewContext.ts';
 import { VitalIcon } from './vitalIcons';
+import { DEFAULT_VITAL_ORDER, readVital, type VitalKey } from './vitalsModel';
+import { useVitalsSettings } from './vitalsSettings';
 
-// Config mirrors the stock CharState DEFAULT_CONFIG; hue is the gem's colour.
-interface VitalCfg {
-    key: string;
-    name: string;
-    hue: string;
-    max: number;
-    default?: number;
-    flip?: boolean;
-    transform?: (value: number, max: number) => { value: number; max: number };
+/** Each gem's name (as BarOrderSettings lists them) and stone colour. */
+const GEMS: Record<VitalKey, { name: string; hue: string }> = {
+    hp: { name: 'HP', hue: '--blood' },
+    fatigue: { name: 'Zmęczenie', hue: '--slate' },
+    stuffed: { name: 'Głód', hue: '--amber' },
+    encumbrance: { name: 'Obciążenie', hue: '--rust' },
+    soaked: { name: 'Pragnienie', hue: '--steel' },
+    mana: { name: 'Mana', hue: '--mana' },
+    improve: { name: 'Postęp', hue: '--gold' },
+    form: { name: 'Forma', hue: '--moss' },
+    intox: { name: 'Upojenie', hue: '--wine' },
+    headache: { name: 'Kac', hue: '--ash' },
+    panic: { name: 'Panika', hue: '--panic' },
+};
+
+/** The player's order, then whatever it does not mention: a gem is never left out. */
+function gemOrder(order: string[]): VitalKey[] {
+    const picked = order.filter((key): key is VitalKey => key in GEMS);
+    return [...new Set([...picked, ...DEFAULT_VITAL_ORDER])];
 }
 
-// Names match the stock UI's ASCII transliterations (BarOrderSettings DISPLAY_NAMES).
-const VITALS: VitalCfg[] = [
-    { key: 'hp', name: 'HP', hue: '--blood', max: 6, transform: (v, m) => ({ value: v + 1, max: m + 1 }) },
-    { key: 'fatigue', name: 'Zmęczenie', hue: '--slate', max: 9, flip: true },
-    { key: 'stuffed', name: 'Głód', hue: '--amber', max: 3, default: 3 },
-    { key: 'encumbrance', name: 'Obciążenie', hue: '--rust', max: 6, default: 0 },
-    { key: 'soaked', name: 'Pragnienie', hue: '--steel', max: 3, default: 3 },
-    { key: 'mana', name: 'Mana', hue: '--mana', max: 8, default: 8 },
-    { key: 'improve', name: 'Postęp', hue: '--gold', max: 15, default: 0 },
-    { key: 'form', name: 'Forma', hue: '--moss', max: 3, default: 3 },
-    { key: 'intox', name: 'Upojenie', hue: '--wine', max: 9, default: 0 },
-    { key: 'headache', name: 'Kac', hue: '--ash', max: 6, default: 0 },
-    { key: 'panic', name: 'Panika', hue: '--panic', max: 4, default: 0 },
-];
-
-/** `improveBar`: Postępy as the full-width bar over the gems, or a gem among them. */
-export default function VitalGems({ improveBar = true }: { improveBar?: boolean }) {
+/**
+ * The vitals block as stone gems: the Kuźnia theme's Kafelki. Every vital the
+ * game has reported has its gem, resting or not, in the player's order:
+ * `perRow` to a line, else as many as fit with their names whole. With
+ * `improveBar` Postępy is the bar under the gems rather than one of them.
+ */
+export default function VitalGems({ block }: { block: FooterVitalsBlock }) {
+    const { order } = useVitalsSettings();
     // The session's merged Char.State, so gems drawn afresh (a layout switch)
     // show what is known at once.
     // The layout editor's preview shows every gem, as the game might.
     const preview = useFooterPreview();
     const live = useCharState();
-    const vitalState = (preview ? { ...PREVIEW_CHAR_STATE, ...live } : live) as Record<string, number | undefined>;
+    const state = preview ? { ...PREVIEW_CHAR_STATE, ...live } : live;
     const liveForm = useCharForm();
     const charForm = preview ? 1 : liveForm;
 
-    // "improve" (Postep) is lifted out of the gem row and shown as a thin,
-    // full-width segmented bar above it — one tick per point, WoW exp-bar style.
-    const improveCfg = VITALS.find((c) => c.key === 'improve')!;
-    // Read the live "improve" points from GMCP like every other vital; the bar
-    // stays hidden (null) until char.state provides a value.
-    const improveRaw = vitalState[improveCfg.key];
-    const improveValue = improveBar && typeof improveRaw === 'number'
-        ? Math.max(0, Math.min(improveCfg.max, improveRaw))
-        : null;
+    const improveBar = block.improveBar === true;
+    // Hide only gems with no GMCP data yet, and "form" when the character has
+    // no fighting form at all (N/A).
+    const shown = gemOrder(order).filter((key) => {
+        if (improveBar && key === 'improve') return false;
+        if (typeof state[key] !== 'number') return false;
+        return !(key === 'form' && state.form === 0 && (charForm ?? 0) === 0);
+    });
+    // The bar stays hidden until char.state provides a value.
+    const improve = improveBar && typeof state.improve === 'number' ? readVital('improve', state.improve) : null;
+    /** The most gems a line can hold; the stylesheet sizes the block by it. */
+    const perLine = block.perRow ? Math.min(block.perRow, shown.length) : shown.length;
 
     return (
-        <>
-            <div className="gems" id="alt-gems">
-                {VITALS.filter((cfg) => !improveBar || cfg.key !== 'improve').map((cfg) => {
-                    const raw = vitalState[cfg.key];
-                    const defined = typeof raw === 'number';
-
-                    // All vitals show by default; hide only bars with no GMCP data yet,
-                    // and "form" when the character has no fighting form at all (N/A).
-                    if (!defined) return null;
-                    if (cfg.key === 'form' && raw === 0 && (charForm ?? 0) === 0) return null;
-
-                    let value = raw;
-                    let max = cfg.max;
-                    if (cfg.transform) ({ value, max } = cfg.transform(value, max));
-                    value = Math.max(0, Math.min(max, value));
-                    const ratio = max === 0 ? 0 : value / max;
-                    const reverse = cfg.default === 0 || cfg.flip === true;
-                    const level = getColorLevel(value, max, reverse, cfg.key === 'hp');
-                    // "highlight" = the bar hit the opposite extreme from its resting
-                    // default (fully encumbered, starving, etc.) — this is what pulses.
-                    const opposite = cfg.default !== undefined ? (cfg.default > 0 ? 0 : max) : null;
-                    const highlight = opposite !== null && value === opposite;
-
+        <div className="footer-vitals" style={{ '--gems-per-line': Math.max(1, perLine) } as CSSProperties}>
+            <div className={`gems${block.perRow ? ' gems--per-row' : ''}`} id="alt-gems">
+                {shown.map((key) => {
+                    const { value, max, level, alert } = readVital(key, state[key] as number);
                     const className = ['gem',
                         level === 'warning' && 'lvl-warn',
                         level === 'danger' && 'lvl-danger',
-                        highlight && 'highlight',
+                        // At the opposite extreme from where it rests (fully
+                        // encumbered, starving, etc.) — this is what pulses.
+                        alert && 'highlight',
                     ].filter(Boolean).join(' ');
 
                     const style = {
-                        '--hue': `var(${cfg.hue})`,
-                        '--fill': `${Math.round(ratio * 100)}%`,
+                        '--hue': `var(${GEMS[key].hue})`,
+                        '--fill': `${Math.round((value / max) * 100)}%`,
                     } as CSSProperties;
 
                     return (
-                        <div key={cfg.key} className={className} style={style}>
+                        <div key={key} className={className} style={style} data-vital={key}>
                             <span className="stone" />
                             <span className="label">
                                 <span className="v">{value}/{max}</span>
                                 <span className="line">
                                     <span className="niche">
-                                        <VitalIcon vital={cfg.key} />
+                                        <VitalIcon vital={key} />
                                     </span>
-                                    <span className="name">{cfg.name}</span>
+                                    <span className="name">{GEMS[key].name}</span>
                                 </span>
                             </span>
                         </div>
                     );
                 })}
             </div>
-            {improveValue !== null && (
+            {improve && (
+                // A thin segmented bar as wide as the gems — one tick per point,
+                // WoW exp-bar style.
                 <div
                     className="improve-bar"
-                    style={{ '--hue': `var(${improveCfg.hue})` } as CSSProperties}
-                    title={`${improveCfg.name} ${improveValue}/${improveCfg.max}`}
+                    style={{ '--hue': `var(${GEMS.improve.hue})` } as CSSProperties}
+                    title={`${GEMS.improve.name} ${improve.value}/${improve.max}`}
                 >
                     <span className="improve-label">
                         <VitalIcon vital="improve" />
                         Postępy
                     </span>
                     <span className="improve-track">
-                        {Array.from({ length: improveCfg.max }, (_, i) => (
-                            <span key={i} className={'improve-seg' + (i < improveValue ? ' on' : '')} />
+                        {Array.from({ length: improve.max }, (_, i) => (
+                            <span key={i} className={'improve-seg' + (i < improve.value ? ' on' : '')} />
                         ))}
                     </span>
-                    <span className="improve-value">{improveValue}/{improveCfg.max}</span>
+                    <span className="improve-value">{improve.value}/{improve.max}</span>
                 </div>
             )}
-        </>
+        </div>
     );
 }
