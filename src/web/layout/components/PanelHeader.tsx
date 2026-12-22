@@ -159,6 +159,7 @@ function* measureStacked(header: HTMLElement, apply: (stacked: boolean) => void)
 function useStackedHeader(
   headerRef: React.RefObject<HTMLDivElement | null>,
   actionsRef: React.RefObject<HTMLDivElement | null>,
+  titleRef: React.RefObject<HTMLElement | null>,
   enabled: boolean
 ): boolean {
   const [stacked, setStacked] = useState(false);
@@ -190,9 +191,11 @@ function useStackedHeader(
   useLayoutEffect(() => {
     const header = headerRef.current;
     if (!header) return;
-    const watched = actionsRef.current ? [header, actionsRef.current] : [header];
+    // The title too: its own web font arriving late, or a theme's, changes how
+    // much room it wants without resizing the header.
+    const watched = [header, actionsRef.current, titleRef.current].filter(el => el !== null);
     return observeHeader(watched, () => measureRef.current(), header);
-  }, [headerRef, actionsRef, enabled]);
+  }, [headerRef, actionsRef, titleRef, enabled]);
 
   return stacked;
 }
@@ -221,7 +224,8 @@ export function PanelHeader({ chrome, variant, onPointerDown, onContextMenu }: P
 
   const headerRef = useRef<HTMLDivElement>(null);
   const actionsRef = useRef<HTMLDivElement>(null);
-  const stacked = useStackedHeader(headerRef, actionsRef, !!chrome.headerActions);
+  const titleRef = useRef<HTMLSpanElement>(null);
+  const stacked = useStackedHeader(headerRef, actionsRef, titleRef, !!chrome.headerActions);
 
   const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     if (chrome.isLocked) return;
@@ -235,7 +239,7 @@ export function PanelHeader({ chrome, variant, onPointerDown, onContextMenu }: P
       onPointerDown={handlePointerDown}
       onContextMenu={onContextMenu}
     >
-      <span className={titleClass}>{chrome.title}</span>
+      <span ref={titleRef} className={titleClass}>{chrome.title}</span>
       {(chrome.headerActions ||
         chrome.settingsWindowId ||
         chrome.onReset ||

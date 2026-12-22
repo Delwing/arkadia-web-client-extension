@@ -99,8 +99,11 @@ body.theme-forged {
   display: flex;
   align-items: center;
   justify-content: flex-start;
-  gap: 9px;
-  padding: 5px 12px 0 15px;
+  /* 9px gaps and 12px/15px insets, giving way below ~190px so that six window
+     buttons (130px) and the romb still fit the narrowest window (150px). */
+  gap: clamp(0px, calc((100% - 138px) / 2), 9px);
+  padding: 5px clamp(4px, calc(4px + (100% - 147px) / 4), 12px) 0
+    clamp(5px, calc(5px + (100% - 147px) / 4), 15px);
   background: transparent;
   border: none;
   box-shadow:
@@ -120,9 +123,10 @@ body.theme-forged {
 }
 
 /* Title. Compound selector outranks layout.css's
-   `.docked-panel--popup .docked-panel__title`. */
+   `.docked-panel--popup .docked-panel__title`. It shrinks (ellipsised) before
+   the window buttons are pushed out of a narrow window. */
 .theme-forged .managed-panel__header .managed-panel__title {
-  flex: 0 0 auto;
+  flex: 0 1 auto;
   font-family: "Cinzel", serif;
   font-weight: 600;
   font-size: 10.5px;
@@ -134,6 +138,42 @@ body.theme-forged {
 /* Controls sit at the right. */
 .theme-forged .managed-panel__header-actions {
   margin-left: auto;
+}
+
+/* Too narrow for one row (useStackedHeader): the first row is the single
+   header's own 38px, romb and title and window buttons, and the header grows by
+   the popup's actions under it. The romb is a grid item too, so it needs a
+   column of its own. */
+.theme-forged .managed-panel .managed-panel__header--stacked {
+  display: grid;
+  grid-template-columns: 8px minmax(0, 1fr) auto;
+  grid-template-rows: minmax(33px, auto) auto;
+  grid-template-areas:
+    'romb title buttons'
+    'custom custom custom';
+  row-gap: 0;
+  height: auto;
+  min-height: 38px;
+  padding-bottom: 7px;
+}
+.theme-forged .managed-panel .managed-panel__header--stacked::before {
+  grid-area: romb;
+}
+/* A dock can be narrower than the six window buttons: they wrap too. */
+.theme-forged .managed-panel__header--stacked .managed-panel__window-buttons {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+/* A segmented choice wider than the whole window wraps its options. */
+.theme-forged :is(.managed-panel__header--stacked, .tab-group-tabbar--stacked) .popup-segmented--sm {
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  height: auto;
+  max-width: 100%;
+  max-height: none; /* docked headers cap their actions at 22px */
+}
+.theme-forged :is(.managed-panel__header--stacked, .tab-group-tabbar--stacked) .popup-segmented--sm .popup-segmented__item {
+  height: 16px;
 }
 
 /* ── Tab bar height parity ─────────────────────────────────────────────────
@@ -163,6 +203,8 @@ body.theme-forged {
   row-gap: 0;
 }
 .theme-forged .managed-panel .tab-group-tabbar--stacked .tab-group-custom-actions {
+  /* Out over the bar's own inset, both sides. */
+  flex-basis: calc(100% + 24px);
   margin: 0 -12px;
   padding: 4px 12px;
 }
@@ -245,6 +287,25 @@ body.theme-forged {
 /* Window content is see-through: the plate above paints the window. */
 .theme-forged .managed-panel {
   --popup-bg: transparent;
+}
+
+/* The plate's colour for what has to hide the content under it. Without it the
+   content slot would capture the transparent value above (layout.css) and a
+   translucent window would hand that on. */
+.theme-forged .managed-panel__content {
+  --window-theme-bg: #0a0a09;
+}
+/* The split view's pinned lines lie over the scrollback. A window with its own
+   background needs nothing here: an opaque one passes its colour down, a
+   translucent one is covered in layout.css. */
+.theme-forged .managed-panel__content:not([data-window-bg]) .popup-split-bottom {
+  --popup-bg: var(--window-theme-bg);
+  background-image: var(--tex-fine);
+  background-blend-mode: soft-light;
+  background-size: 130px 130px;
+}
+.theme-forged .managed-panel__content:not([data-window-bg]) .popup-split-sticky {
+  background-color: transparent;
 }
 
 /* The log viewer writes on its accent buttons in `--popup-bg`, which is
