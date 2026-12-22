@@ -325,6 +325,9 @@ body.layout-locked .tab-group-tab--closable {
     linear-gradient(var(--popup-control-bg, var(--surface-raised, #252525)), var(--popup-control-bg, var(--surface-raised, #252525))),
     var(--popup-bg, var(--surface-ground, #1a1a1a));
 }
+:where([data-window-bg="translucent"]) {
+  --popup-sticky-bg: var(--window-theme-bg);
+}
 :where([data-window-bg="translucent"] :is(
   .popup-popover, .context-menu, .popup-dialog, .popup-switch, .dialog-tab__dot, th,
   .popup-split-bottom

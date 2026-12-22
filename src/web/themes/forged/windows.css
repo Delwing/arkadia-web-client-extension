@@ -23,24 +23,48 @@ body.theme-forged {
 }
 
 /* ── The plate — every managed window becomes a forged panel ──────────── */
-.theme-forged .managed-panel {
-  position: relative;
-  overflow: hidden;
+.theme-forged .managed-panel,
+.theme-forged .managed-panel:has([data-window-bg="translucent"]) > .managed-panel__header {
   background-color: #0a0a09;
   background-image:
     var(--tex-fine),
     linear-gradient(180deg, #111110 0%, #0a0a09 55%, #070706 100%);
   background-blend-mode: soft-light, normal;
   background-size: 130px 130px, 100% 100%;
+}
+.theme-forged .managed-panel {
+  position: relative;
+  overflow: hidden;
   color: var(--parchment);
   border: 1px solid var(--iron-lo);
   border-radius: 9px;
 }
 
 /* A translucent window background (settings cog) still lets what is under the
-   window show through - the plate would otherwise outrank layout.css here. */
+   window show through - the plate would otherwise outrank layout.css here. Its
+   title bar stays solid, so there the bar paints the plate (rule above). */
 .theme-forged .managed-panel:has([data-window-bg="translucent"]) {
   background: transparent;
+}
+.theme-forged .managed-panel:has([data-window-bg="translucent"]) > .managed-panel__header {
+  /* Only the top of the plate's gradient, as if it ran on down a window. */
+  background-size: 130px 130px, 100% 300px;
+  /* The panel's inner border radius. */
+  border-radius: 8px 8px 0 0;
+  /* The bar covers the panel's inset shadows, so it repeats them on its three
+     outer sides, over its own divider. The outer one backs the antialiased
+     corners, which would let a bright background glint through. */
+  box-shadow:
+    0 -1px 0 #0a0a09,
+    inset 0 1px 0 rgba(184, 150, 90, 0.16),
+    inset 0 3px 6px -6px rgba(0, 0, 0, 0.72),
+    inset 6px 0 6px -6px rgba(0, 0, 0, 0.72),
+    inset -6px 0 6px -6px rgba(0, 0, 0, 0.72),
+    inset 0 1px 0 rgba(0, 0, 0, 0.5),
+    inset 1px 0 0 rgba(0, 0, 0, 0.5),
+    inset -1px 0 0 rgba(0, 0, 0, 0.5),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.55),
+    inset 0 -2px 0 rgba(184, 150, 90, 0.06);
 }
 
 /* `.docked-panel` forces `box-shadow:none !important`, so re-assert with
@@ -295,14 +319,33 @@ body.theme-forged {
 .theme-forged .managed-panel__content {
   --window-theme-bg: #0a0a09;
 }
-/* The split view's pinned lines lie over the scrollback. A window with its own
-   background needs nothing here: an opaque one passes its colour down, a
-   translucent one is covered in layout.css. */
+/* Sticky heads and the split view's pane lie over the lines scrolled under them
+   (popups.css). A window with its own background needs nothing here: an opaque
+   one passes its colour down, a translucent one is covered in layout.css. */
+.theme-forged .managed-panel__content:not([data-window-bg]),
 .theme-forged .managed-panel__content:not([data-window-bg]) .popup-split-bottom {
-  --popup-bg: var(--window-theme-bg);
-  background-image: var(--tex-fine);
-  background-blend-mode: soft-light;
-  background-size: 130px 130px;
+  --popup-sticky-bg: var(--window-theme-bg);
+  --popup-sticky-texture: var(--tex-fine);
+  --popup-sticky-blend: soft-light;
+}
+/* The plate is a gradient, so one colour cannot match it at every height. Where
+   the browser can tell, a head lets the plate itself show until something has
+   scrolled under it. The pane always lies over lines, so it stays solid. */
+@supports (animation-timeline: scroll()) {
+  .theme-forged .managed-panel__content:not([data-window-bg]) {
+    --popup-sticky-bg: transparent;
+    --popup-sticky-texture: none;
+    --popup-sticky-animation: forged-sticky-cover;
+  }
+  .theme-forged .managed-panel__content:not([data-window-bg]) .popup-split-bottom {
+    --popup-sticky-animation: none;
+  }
+}
+@keyframes forged-sticky-cover {
+  from, to {
+    --popup-sticky-bg: var(--window-theme-bg);
+    --popup-sticky-texture: var(--tex-fine);
+  }
 }
 .theme-forged .managed-panel__content:not([data-window-bg]) .popup-split-sticky {
   background-color: transparent;

@@ -1613,6 +1613,30 @@ select.popup-input optgroup {
   line-height: round(1.4em, 1px);
 }
 
+/* ── Surfaces that stay put while content scrolls under them ───────────────
+   Sticky heads and group labels, and the split view's pane. They have to hide
+   what they cover, also where the window's own background is see-through: there
+   the window sets --popup-sticky-bg (layout.css, a theme). Unset, they paint
+   the window's background. */
+.popup-split-bottom,
+.kill-list__head,
+.kill-list__group,
+.people-browser__head,
+.zlom-table thead th,
+.enemy-res-table thead,
+.data-sources__head,
+.inventory-popup__section-head {
+  background-color: var(--popup-sticky-bg, var(--popup-bg));
+  background-image: var(--popup-sticky-texture, none);
+  background-size: 130px 130px;
+  background-blend-mode: var(--popup-sticky-blend, normal);
+  /* A theme can name an animation that runs over the first scrolled pixel
+     (themes/forged/windows.css). */
+  animation: var(--popup-sticky-animation, none) 1s linear forwards;
+  animation-timeline: scroll();
+  animation-range: 0.1px 1px;
+}
+
 /* ── popup split view ──────────────────────────────────────────────────────
    The popup counterpart of the main output's #split-bottom: while the user is
    scrolled up, a sticky pane keeps the newest lines pinned to the bottom, so a
@@ -1633,7 +1657,6 @@ select.popup-input optgroup {
   z-index: 1;
   max-height: 70%;
   overflow: hidden;
-  background-color: var(--popup-bg);
   margin: 0 calc(-1 * var(--popup-split-gutter));
   padding: 0 var(--popup-split-gutter);
 }
@@ -3179,7 +3202,6 @@ select.popup-input optgroup {
   top: 0;
   z-index: 2;
   height: 26px;
-  background-color: var(--popup-bg);
   border-bottom: 1px solid var(--popup-border);
   color: var(--popup-text-faint);
   font-size: var(--ui-fs-xs, 11px);
@@ -3220,7 +3242,6 @@ select.popup-input optgroup {
   display: flex;
   justify-content: space-between;
   padding: 5px 10px 3px;
-  background-color: var(--popup-bg);
   color: var(--popup-text-dim);
   font-size: var(--ui-fs-xs, 11px);
   font-weight: 600;
@@ -4542,7 +4563,6 @@ select.popup-input optgroup {
     top: 0;
     z-index: 1;
     height: 26px;
-    background-color: var(--popup-bg);
     border-bottom: 1px solid var(--popup-border);
     color: var(--popup-text-faint);
     font-size: var(--ui-fs-xs, 11px);
@@ -5623,7 +5643,9 @@ select.popup-input optgroup {
 .zlom-content {
   flex: 1;
   overflow: auto;
-  padding: 0.25rem 0.5rem;
+  padding: 0 0.5rem 0.25rem;
+  /* Not padding: rows would show in it, above the sticky head. */
+  border-top: 0.25rem solid transparent;
 }
 
 .zlom-table {
@@ -5638,7 +5660,6 @@ select.popup-input optgroup {
   position: sticky;
   top: 0;
   z-index: 2;
-  background-color: var(--popup-bg);
   color: var(--popup-text-medium);
   text-align: left;
   padding: 0.25rem 0.5rem;
@@ -5944,7 +5965,6 @@ select.popup-input optgroup {
   top: 0;
   z-index: 1;
   height: 26px;
-  background-color: var(--popup-bg);
   border-bottom: 1px solid var(--popup-border);
   color: var(--popup-text-faint);
   font-size: var(--ui-fs-xs, 11px);
@@ -8825,7 +8845,8 @@ select.popup-input optgroup {
 .enemy-res-content {
   flex: 1;
   overflow: auto;
-  padding: 0.25rem 0.5rem;
+  padding: 0 0.5rem 0.25rem;
+  border-top: 0.25rem solid transparent; /* as .zlom-content */
 }
 
 .enemy-res-table thead th.enemy-res-group {
@@ -8833,8 +8854,34 @@ select.popup-input optgroup {
   border-left: 1px solid var(--popup-border);
 }
 
+/* Two rows of heads can leave a gap between them: the painted thead fills it. */
+.enemy-res-table thead {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+}
 .enemy-res-table thead tr:nth-child(2) th {
   top: 1.6rem;
+}
+/* The collapsed borders stay behind when the heads stick, leaving a see-through
+   line around the group heads: back them once the table is scrolled. */
+.enemy-res-table thead th.enemy-res-group::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0 -1px -3px;
+  background: inherit;
+  background-blend-mode: inherit;
+  visibility: hidden;
+  animation: enemy-res-head-backing 1s linear forwards;
+  animation-timeline: scroll();
+  animation-range: 0.1px 1px;
+}
+@supports not (animation-timeline: scroll()) {
+  .enemy-res-table thead th.enemy-res-group::after { content: none; }
+}
+@keyframes enemy-res-head-backing {
+  from, to { visibility: visible; }
 }
 
 .enemy-res-table thead th.enemy-res-name-head {
@@ -9405,7 +9452,6 @@ select.popup-input optgroup {
   align-items: center;
   gap: 0.375rem;
   padding: 0.3rem 0.375rem 0.2rem;
-  background-color: var(--popup-bg);
   color: var(--popup-text-dim);
   font-size: 0.72em;
   font-weight: 600;

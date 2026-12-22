@@ -166,6 +166,143 @@ test.describe('Split pane hides the scrollback under it', () => {
     });
 });
 
+/** The title bar hides what is under the window; the panel and its content do not. */
+async function expectOnlyHeaderOpaque(panel: Locator): Promise<void> {
+    await expectOpaque(panel.locator('.managed-panel__header'));
+    const backgrounds = await panel.evaluate(el =>
+        [el, el.querySelector('.managed-panel__content')!].map(e => {
+            const style = getComputedStyle(e);
+            return {color: style.backgroundColor, image: style.backgroundImage};
+        }));
+    for (const {color, image} of backgrounds) {
+        expect(color).toMatch(/^rgba\(/);
+        expect(image).toBe('none');
+    }
+}
+
+test.describe('Title bar of a translucent Forge window is opaque', () => {
+    test('floating, one row and stacked', async ({page}) => {
+        await boot(page, 'forged');
+        const panel = await openWindow(page, '/chatw', 'chat-popup');
+        const header = panel.locator('.managed-panel__header');
+        await makeTranslucent(page, panel);
+
+        await resizeTo(page, panel, 900);
+        await expect(header).not.toHaveClass(/managed-panel__header--stacked/);
+        await expectOnlyHeaderOpaque(panel);
+
+        await resizeTo(page, panel, 220);
+        await expect(header).toHaveClass(/managed-panel__header--stacked/);
+        await expectOnlyHeaderOpaque(panel);
+    });
+
+    test('docked and tabbed', async ({page}) => {
+        const record = (id: string, extra: object) => ({
+            id, title: id, visible: true, x: 0, y: 0, width: 300, height: 300, zIndex: 1, dockOrder: 0, dockFlex: 1, ...extra,
+        });
+        const tabs = {docked: 'left', dockGroup: 'tabs'};
+        const windows = {
+            'popup:herb': record('popup:herb', {docked: 'right'}),
+            'popup:zabici2': record('popup:zabici2', {...tabs, tabOrder: 0, isActiveTab: true}),
+            'popup:poczta': record('popup:poczta', {...tabs, tabOrder: 1, isActiveTab: false}),
+        };
+        await boot(page, 'forged', {
+            enabled: true,
+            enabledPanels: {objectList: false},
+            windows,
+            dockExtents: {left: 400, right: 400},
+            popupPanels: Object.fromEntries(Object.keys(windows).map(id =>
+                [id, {settings: {'window.background': '#20304080'}}])),
+            builtInPanels: {},
+        });
+        for (const panel of [page.locator('.docked-panel[class*="docked-panel--popup:herb"]'), page.locator('.tab-group-panel')]) {
+            await expect(panel).toBeVisible();
+            await expectOnlyHeaderOpaque(panel);
+        }
+    });
+});
+
+/** Fills and opens a window tall enough in rows to scroll; returns it at a height that makes it. */
+async function openLongList(page: Page, name: 'enemy' | 'kills'): Promise<Locator> {
+    for (const letter of 'abcdefghijklmnopqrst') {
+        await pushText(page, name === 'kills' ? `Zabiles ork${letter}.` : [
+            `Ogladasz dokladnie szkieletowatego formita${letter}.`,
+            `Wydaje ci sie, ze jestes duzo silniejsza (-5), duzo lepiej zbudowana (-5) i duzo zreczniejsza (-5) niz szkieletowaty formit${letter}.`,
+            'Twoje doswiadczenie i umiejetnosci podpowiadaja ci, ze jest on wyjatkowo odporny na kwas i magie zycia oraz wrazliwy na zywiol ognia.',
+        ].join('\n'));
+    }
+    const [command, className] = name === 'kills' ? ['/zabici2w', 'zabici2-popup'] : ['/odpornosci', 'enemy-res-popup'];
+    const panel = await openWindow(page, command, className);
+    await page.addStyleTag({content: `.floating-panel.${className} { height: 340px !important; }`});
+    return panel;
+}
+
+test.describe('Sticky heads hide the rows scrolled under them', () => {
+    for (const [name, title, heads, row] of [
+        ['enemy', 'Odporności', 'thead th', 'tbody tr'],
+        ['kills', 'Zabici', '.kill-list__head, .kill-list__group', '.kill-list__row'],
+    ] as const) {
+        for (const theme of ['forged', 'default'] as const) {
+            for (const translucent of [false, true]) {
+                test(`${title}, ${theme} theme${translucent ? ', translucent window' : ''}`, async ({page}) => {
+                    await boot(page, theme);
+                    const panel = await openLongList(page, name);
+                    if (translucent) await makeTranslucent(page, panel);
+
+                    const firstRow = panel.locator(row).first();
+                    const before = (await firstRow.boundingBox())!;
+                    await panel.locator(row).nth(1).hover();
+                    await page.mouse.wheel(0, 60);
+                    await expect.poll(async () => (await firstRow.boundingBox())!.y).toBeLessThan(before.y - 30);
+
+                    const all = await panel.locator(heads).all();
+                    expect(all.length).toBeGreaterThan(1);
+                    for (const head of all) {
+                        // The Forge head turns solid with the scroll, a frame later.
+                        await expect(head).toHaveCSS('background-color', /^rgb\(/);
+                        await expectOpaque(head);
+                    }
+                });
+            }
+        }
+    }
+
+    test('a Forge head at rest shows the plate itself', async ({page}) => {
+        await boot(page, 'forged');
+        const panel = await openLongList(page, 'kills');
+        await expect(panel.locator('.kill-list__head')).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+    });
+
+    for (const theme of ['forged', 'default'] as const) test(`no row shows above or between the heads of Odporności, ${theme} theme`, async ({page}) => {
+        await boot(page, theme);
+        const panel = await openLongList(page, 'enemy');
+        // Bright rows under dark heads, which end where the name's cell does.
+        await page.addStyleTag({content: '.enemy-res-table tbody td { background: #f0f !important; }'});
+        const scroller = panel.locator('.enemy-res-content');
+        await scroller.evaluate(el => { el.scrollTop = 250; });
+        const top = (await scroller.boundingBox())!;
+        const name = (await panel.locator('.enemy-res-name-head').boundingBox())!;
+        const shot = await page.screenshot({clip: {x: top.x, y: top.y, width: top.width, height: name.y + name.height - top.y - 2}});
+        const leaked = await page.evaluate(async src => {
+            const image = new Image();
+            image.src = src;
+            await image.decode();
+            const canvas = new OffscreenCanvas(image.width, image.height).getContext('2d')!;
+            canvas.drawImage(image, 0, 0);
+            const {data} = canvas.getImageData(0, 0, image.width, image.height);
+            let run = 0;
+            let widest = 0;
+            for (let i = 0; i < data.length; i += 4) {
+                run = data[i] > 110 ? run + 1 : 0;
+                widest = Math.max(widest, run);
+            }
+            return widest;
+        }, `data:image/png;base64,${shot.toString('base64')}`);
+        // The strokes of the labels are bright too, but short.
+        expect(leaked).toBeLessThanOrEqual(12);
+    });
+});
+
 test.describe('Forge window headers hold their buttons at any width', () => {
     for (const [title, command, className] of [
         ['Zioła', '/ziola', 'herb-window'],
