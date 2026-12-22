@@ -15,8 +15,9 @@ import { ChipIcon } from "./icons";
  *
  * Each chip is a self-contained component subscribing to the client event it
  * reads, rendering pure JSX through the shared <Chip>. A chip returns null when its data is absent, so
- * a strip only ever shows what is currently relevant; Fajka and Lampa are the
- * always-on chips (both double as an on/off switch).
+ * a strip only ever shows what is currently relevant - unless the player marked it
+ * "zawsze" (`always`), when it stays as an <IdleChip>. Fajka, Lampa and Zasłona are
+ * the always-on chips.
  *
  * These are the building blocks — every UI places them through the footer layout's
  * chip blocks (<ChipZone>, see layout/FooterLayout).
@@ -51,6 +52,29 @@ const APOCALYPSE_SIZES = ["88:88"];
 const CLOCK_SIZES = ["88:88"];
 // The label is the season, or the part of the day before a season is known.
 const CLOCK_LABEL_SIZES = ["wiosna", "lato", "jesień", "zima", "dzień", "noc"];
+
+/** For the chips that can have nothing to show (IDLE_CHIPS in chipNames). */
+interface IdleProps {
+  /** The player's "zawsze": keep the chip's place with an {@link IdleChip} instead of leaving. */
+  always?: boolean;
+}
+
+/**
+ * A chip with nothing to show, kept in the footer by "zawsze": dimmed, no tone (so it
+ * never sorts as urgent) and no actions. Chips whose label comes from their data
+ * (clock, spells, connection) go by a plain name here.
+ *
+ * A component of its own, so React replaces the chip when it goes idle and an open
+ * tooltip or a running long press does not outlive the active one.
+ */
+function IdleChip({ icon, label, sizeTo, sizeCenter }: {
+  icon: string;
+  label: string;
+  sizeTo?: readonly string[];
+  sizeCenter?: boolean;
+}) {
+  return <Chip icon={<ChipIcon name={icon} />} label={label} value="-" sizeTo={sizeTo} sizeCenter={sizeCenter} className="chip--idle" />;
+}
 
 /** Pipe: lit ember when puffed, dim when out. Click lights / snuffs it. */
 export function FajkaChip() {
@@ -101,10 +125,10 @@ export function LampChip() {
  * One chip per spell we are under, counting down from the game's last warning of
  * how long it has left (scripts/spellEffects). Absent until a spell first warns.
  */
-export function SpellEffectsChip() {
+export function SpellEffectsChip({ always }: IdleProps) {
   const [effects, setEffects] = useState<{ name: string; seconds: number }[]>([]);
   useClientEvent<{ name: string; seconds: number }[]>("spellEffects", (v) => setEffects(v ?? []));
-  if (effects.length === 0) return null;
+  if (effects.length === 0) return always ? <IdleChip icon="spark" label="Czary" sizeTo={SPELL_SIZES} /> : null;
   return (
     <>
       {effects.map(({ name, seconds }) => {
@@ -129,32 +153,32 @@ export function SpellEffectsChip() {
 }
 
 /** Combat window countdown. */
-export function CombatChip() {
+export function CombatChip({ always }: IdleProps) {
   const [seconds, setSeconds] = useState<number | null>(null);
   useClientEvent<number | null>("combatTimer", (v) => setSeconds(v));
-  if (seconds == null || seconds <= 0) return null;
+  if (seconds == null || seconds <= 0) return always ? <IdleChip icon="sword" label="Walka" sizeTo={COMBAT_SIZES} /> : null;
   const tone: ChipTone = seconds > 20 ? "danger" : seconds > 10 ? "warn" : "ok";
   return <Chip icon={<ChipIcon name="sword" />} label="Walka" value={seconds} sizeTo={COMBAT_SIZES} tone={tone} />;
 }
 
 /** Surprise-attack readiness: OK when charged, else the remaining count. */
-export function ZaskChip() {
+export function ZaskChip({ always }: IdleProps) {
   const [payload, setPayload] = useState<{ seconds: number; ok: boolean } | null>(null);
   useClientEvent<{ seconds: number; ok: boolean } | null>("zaskTimer", (v) => setPayload(v));
-  if (!payload) return null;
+  if (!payload) return always ? <IdleChip icon="shield" label="Zask" sizeTo={ZASK_SIZES} /> : null;
   const tone: ChipTone = payload.ok ? "ok" : payload.seconds >= 20 ? "warn" : "danger";
   return <Chip icon={<ChipIcon name="shield" />} label="Zask" value={payload.ok ? "OK" : payload.seconds} sizeTo={ZASK_SIZES} tone={tone} />;
 }
 
 /** Attack mode (leader only): A / AW / AWR. Click cycles through them. */
-export function AttackChip() {
+export function AttackChip({ always }: IdleProps) {
   const [leader, setLeader] = useState(false);
   // The stored mode, as the attack controller reads it: the controller announces it
   // once at start-up, which may be before this chip mounts.
   const [mode, setMode] = useState<"A" | "AW" | "AWR">(() => characterStorage.get("attack_mode") ?? "A");
   useClientEvent<boolean>("isTeamLeader", (v) => setLeader(Boolean(v)));
   useClientEvent<"A" | "AW" | "AWR">("attackMode", (v) => { if (v) setMode(v); });
-  if (!leader) return null;
+  if (!leader) return always ? <IdleChip icon="target" label="Atk" sizeTo={ATTACK_SIZES} /> : null;
   const cycle = () => {
     const order = ["A", "AW", "AWR"] as const;
     const next = order[(order.indexOf(mode) + 1) % order.length];
@@ -164,11 +188,11 @@ export function AttackChip() {
 }
 
 /** Team presence on the current room. Click lists the roster. */
-export function TeamChip() {
+export function TeamChip({ always }: IdleProps) {
   const [status, setStatus] = useState<{ teamSize: number; missing: string[]; leader?: string }>({ teamSize: 0, missing: [] });
   useClientEvent<{ teamSize: number; missing: string[]; leader?: string }>("teamPanelStatus", (next) =>
     setStatus(next && typeof next.teamSize === "number" ? next : { teamSize: 0, missing: [] }));
-  if (status.teamSize === 0) return null;
+  if (status.teamSize === 0) return always ? <IdleChip icon="team" label="Drużyna" sizeTo={TEAM_SIZES} /> : null;
   const allHere = status.missing.length === 0;
   return (
     <Chip
@@ -192,10 +216,10 @@ export function TeamChip() {
 }
 
 /** Next transport departure. Click opens the route popup. */
-export function TransportChip() {
+export function TransportChip({ always }: IdleProps) {
   const [payload, setPayload] = useState<{ label: string; remaining?: number; total?: number } | null>(null);
   useClientEvent<{ label: string; remaining?: number; total?: number } | null>("transportTimer", (v) => setPayload(v));
-  if (!payload) return null;
+  if (!payload) return always ? <IdleChip icon="wheel" label="Tr" /> : null;
   const hasTimer = typeof payload.remaining === "number" && typeof payload.total === "number";
   const remaining = hasTimer ? Math.max(0, payload.remaining!) : null;
   const tone: ChipTone = remaining == null ? "ok" : remaining < TRANSPORT_SOON_SECONDS ? "danger" : remaining < 30 ? "warn" : "ok";
@@ -218,10 +242,10 @@ export function TransportChip() {
 }
 
 /** Outgoing package delivery countdown. Click leads to the drop-off room. */
-export function PackageChip() {
+export function PackageChip({ always }: IdleProps) {
   const [status, setStatus] = useState<PackageStatus | null>(null);
   useClientEvent<PackageStatus | null>("packageStatus", (v) => setStatus(v));
-  if (!status) return null;
+  if (!status) return always ? <IdleChip icon="box" label="Paczka" /> : null;
   const time = typeof status.seconds === "number" && status.seconds > 0 ? ` ${mmss(status.seconds)}` : "";
   const onClick = status.location != null
     ? () => eventBus.emit("leadTo", status.location!)
@@ -248,12 +272,12 @@ export function PackageChip() {
  * Mail waiting to be collected or sent. Click dispatches the courier animal.
  * Blinks for 5s when it appears, then for 5s every minute while it stays.
  */
-export function MailChip() {
+export function MailChip({ always }: IdleProps) {
   const [state, setState] = useState<{ unreceived?: boolean; unsent?: boolean }>({});
   useClientEvent<{ unreceived?: boolean; unsent?: boolean }>("gmcp.mail.state", (s) => setState(s || {}));
   const pending = Boolean(state.unreceived || state.unsent);
   const blinking = useAttentionBlink(pending);
-  if (!pending) return null;
+  if (!pending) return always ? <IdleChip icon="mail" label="Poczta" /> : null;
   const parts: string[] = [];
   if (state.unreceived) parts.push("Nowa");
   if (state.unsent) parts.push("Niewysłana");
@@ -278,10 +302,10 @@ export function MailChip() {
 }
 
 /** World-destruction (apocalypse) countdown — only present while it ticks. */
-export function ApocalypseChip() {
+export function ApocalypseChip({ always }: IdleProps) {
   const [seconds, setSeconds] = useState<number | null>(null);
   useClientEvent<number | null>("worldDestructionTimer", (v) => setSeconds(v));
-  if (seconds == null || seconds <= 0) return null;
+  if (seconds == null || seconds <= 0) return always ? <IdleChip icon="skull" label="Apokalipsa" sizeTo={APOCALYPSE_SIZES} /> : null;
   return <Chip icon={<ChipIcon name="skull" />} label="Apokalipsa" value={mmss(Math.ceil(seconds))} sizeTo={APOCALYPSE_SIZES} tone="danger" />;
 }
 
@@ -377,14 +401,14 @@ function dayBar(now: number, sunrise: number, sunset: number): Node {
  * season name wears the season's colour. Date and sun times ride in the
  * tooltip; a click opens the clock window.
  */
-export function ClockChip() {
+export function ClockChip({ always }: IdleProps) {
   const [active, setActive] = useState<Domain | undefined>();
   const [clocks, setClocks] = useState<Record<string, ClockReading>>({});
   useClientEvent<{ domain: Domain }>("clock.domain.active", ({ domain }) => setActive(domain));
   useClientEvent<ClockReading & { domain: Domain }>("clock.update", ({ domain, ...reading }) =>
     setClocks((prev) => ({ ...prev, [domain]: reading })));
   const clock = active ? clocks[active] : undefined;
-  if (!clock) return null;
+  if (!clock) return always ? <IdleChip icon="clock" label="Zegar" sizeTo={CLOCK_SIZES} /> : null;
   const time = `${String(clock.hours).padStart(2, "0")}:${String(Math.floor(clock.minutes)).padStart(2, "0")}`;
   const value = clock.precision && clock.precision > 0 ? `${time} ±${clock.precision}` : time;
   const part = clock.daylight === true ? "dzień" : clock.daylight === false ? "noc" : "";
@@ -464,14 +488,14 @@ function useWeaponChipCommands(): WeaponChipCommands {
  * Click sends the character's draw command while sheathed and the sheathe command
  * while drawn (`/dob` and `/op` by default); a long press sends the hold command.
  */
-export function WeaponChip() {
+export function WeaponChip({ always }: IdleProps) {
   const [drawn, setDrawn] = useState<boolean | null>(null);
   const [inCombat, setInCombat] = useState(false);
   const commands = useWeaponChipCommands();
   useClientEvent<boolean>("weapon_state", (v) => setDrawn(Boolean(v)));
   useClientEvent<boolean>("combatState", (v) => setInCombat(Boolean(v)));
   useClientEvent("client.disconnect", () => setInCombat(false));
-  if (drawn === null) return null;
+  if (drawn === null) return always ? <IdleChip icon="sword" label="Broń" sizeTo={WEAPON_SIZES} sizeCenter /> : null;
   const tone: ChipTone | undefined = drawn ? "ok" : inCombat ? "danger" : undefined;
   const click = drawn ? commands.sheathe : commands.draw;
   const send = (command: string) => eventBus.emit("sendCommand", { command });
@@ -578,14 +602,14 @@ function pingGraph(samples: PingSample[], peak: number): Node {
  * skew out before any script sees a timestamp, and this is where you can see how much
  * it is folding out.
  */
-export function ConnectionChip() {
+export function ConnectionChip({ always }: IdleProps) {
   const [ping, setPing] = useState<number | null>(null);
   const [offset, setOffset] = useState<number | null>(null);
   const [history, setHistory] = useState<PingSample[]>([]);
   useClientEvent<number | null>("ping", (v) => setPing(typeof v === "number" ? v : null));
   useClientEvent<{ samples: PingSample[] }>("pingHistory", ({ samples }) => setHistory(samples));
   useClientEvent<number>("proxy.clockOffset", (v) => setOffset(typeof v === "number" ? v : null));
-  if (ping == null && offset == null) return null;
+  if (ping == null && offset == null) return always ? <IdleChip icon="signal" label="Ping" /> : null;
   const drift = offset == null ? null : offset / 1000;
   // Sub-half-second drift is the network delay this is measured through, not a clock
   // worth reporting, so the chip only changes colour past that.
@@ -621,12 +645,12 @@ export function ConnectionChip() {
 }
 
 /** Team-order cooldown (leader only). */
-export function OrderChip() {
+export function OrderChip({ always }: IdleProps) {
   const [leader, setLeader] = useState(false);
   const [order, setOrder] = useState<number | null>(null);
   useClientEvent<boolean>("isTeamLeader", (v) => setLeader(Boolean(v)));
   useClientEvent<number | null>("orderTimer", (v) => setOrder(v));
-  if (!leader) return null;
+  if (!leader) return always ? <IdleChip icon="banner" label="Rozkaz" sizeTo={ORDER_SIZES} sizeCenter /> : null;
   const active = order != null && order > 0;
   return <Chip icon={<ChipIcon name="banner" />} label="Rozkaz" value={active ? order!.toFixed(2) : "OK"} sizeTo={ORDER_SIZES} sizeCenter tone={active ? "warn" : "ok"} />;
 }
@@ -636,10 +660,10 @@ export function OrderChip() {
  * the repair command (when the game supplied one) and dismisses the chip until
  * the next warning — mirroring the stock BreakItemWarning.
  */
-export function BreakItemChip() {
+export function BreakItemChip({ always }: IdleProps) {
   const [data, setData] = useState<{ text: string; command?: string } | null>(null);
   useClientEvent<{ text: string; command?: string } | null>("breakItem", (v) => setData(v));
-  if (!data) return null;
+  if (!data) return always ? <IdleChip icon="warn" label="Uwaga" /> : null;
   // Always clickable, mirroring the stock BreakItemWarning: a click fires the
   // repair/put-down command when the game supplied one, and always dismisses the
   // chip. Without this the four command-less break warnings render as an inert

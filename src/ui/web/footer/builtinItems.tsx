@@ -30,24 +30,24 @@ import {
  * (prepareStockFooter does). The registry then filters/orders them by config and merges
  * them with any plugin items — so the host just renders `getFooterItems()`.
  */
-const CHIPS: Record<string, () => ReactNode> = {
-  "clock-display": () => <ClockChip />,
+const CHIPS: Record<string, (alwaysVisible?: boolean) => ReactNode> = {
+  "clock-display": (always) => <ClockChip always={always} />,
   "pipe-status": () => <FajkaChip />,
   "lamp-timer": () => <LampChip />,
-  "spell-effects": () => <SpellEffectsChip />,
-  "weapon-state": () => <WeaponChip />,
-  "combat-timer": () => <CombatChip />,
-  "zask-timer": () => <ZaskChip />,
+  "spell-effects": (always) => <SpellEffectsChip always={always} />,
+  "weapon-state": (always) => <WeaponChip always={always} />,
+  "combat-timer": (always) => <CombatChip always={always} />,
+  "zask-timer": (always) => <ZaskChip always={always} />,
   "release-guard-timer": () => <CoverChip />,
-  "attack-mode": () => <AttackChip />,
-  "order-timer": () => <OrderChip />,
-  "team-panel": () => <TeamChip />,
-  "transport-timer": () => <TransportChip />,
-  "package-status": () => <PackageChip />,
-  "mail-status": () => <MailChip />,
-  "world-destruction-timer": () => <ApocalypseChip />,
-  "break-item-warning": () => <BreakItemChip />,
-  "connection-status": () => <ConnectionChip />,
+  "attack-mode": (always) => <AttackChip always={always} />,
+  "order-timer": (always) => <OrderChip always={always} />,
+  "team-panel": (always) => <TeamChip always={always} />,
+  "transport-timer": (always) => <TransportChip always={always} />,
+  "package-status": (always) => <PackageChip always={always} />,
+  "mail-status": (always) => <MailChip always={always} />,
+  "world-destruction-timer": (always) => <ApocalypseChip always={always} />,
+  "break-item-warning": (always) => <BreakItemChip always={always} />,
+  "connection-status": (always) => <ConnectionChip always={always} />,
 };
 
 // Until a player saves their own footer config, the chips sit (and hide) exactly as

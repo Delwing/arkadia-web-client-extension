@@ -12,5 +12,5 @@ export default function FooterItemView({ item }: { item: FooterItem }) {
   // A plugin's node lives in the real footer; a preview only names it.
   if (item.node && preview) return <span className="chip footer-preview-plugin">{item.label ?? item.id}</span>;
   if (item.node) return <FooterNodeHost node={item.node} />;
-  return <>{item.render?.()}</>;
+  return <>{item.render?.(item.alwaysVisible)}</>;
 }

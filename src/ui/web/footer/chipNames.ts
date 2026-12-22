@@ -18,3 +18,25 @@ export const CHIP_NAMES: Record<string, string> = {
   "team-panel": "Panel drużyny",
   "connection-status": "Ping i zegar proxy",
 };
+
+/**
+ * The built-in chips that leave the footer while they have nothing to show, so
+ * the settings offer "zawsze" for them. The pipe, the lamp and the cover chip
+ * are always there and have no such choice.
+ */
+export const IDLE_CHIPS: ReadonlySet<string> = new Set([
+  "clock-display",
+  "transport-timer",
+  "spell-effects",
+  "break-item-warning",
+  "mail-status",
+  "package-status",
+  "weapon-state",
+  "attack-mode",
+  "zask-timer",
+  "order-timer",
+  "combat-timer",
+  "world-destruction-timer",
+  "team-panel",
+  "connection-status",
+]);
