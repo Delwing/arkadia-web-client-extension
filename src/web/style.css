@@ -1675,7 +1675,8 @@ body[data-map-position="right"] #content-area #main_text_output_msg_wrapper {
     top: 0;
     z-index: 2;
     padding: 6px 0;
-    background-color: var(--popup-section-bg);
+    /* A theme's section background may be a see-through wash. */
+    background: linear-gradient(var(--popup-section-bg), var(--popup-section-bg)), var(--popup-bg);
   }
   .mobile-buttons-stage.is-editing .mobile-direction-buttons.preview {
     zoom: 0.72;

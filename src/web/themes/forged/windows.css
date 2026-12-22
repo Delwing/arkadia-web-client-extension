@@ -319,14 +319,33 @@ body.theme-forged {
 .theme-forged .managed-panel__content {
   --window-theme-bg: #0a0a09;
 }
-/* The split view's pinned lines lie over the scrollback. A window with its own
-   background needs nothing here: an opaque one passes its colour down, a
-   translucent one is covered in layout.css. */
+/* Sticky heads and the split view's pane lie over the lines scrolled under them
+   (popups.css). A window with its own background needs nothing here: an opaque
+   one passes its colour down, a translucent one is covered in layout.css. */
+.theme-forged .managed-panel__content:not([data-window-bg]),
 .theme-forged .managed-panel__content:not([data-window-bg]) .popup-split-bottom {
-  --popup-bg: var(--window-theme-bg);
-  background-image: var(--tex-fine);
-  background-blend-mode: soft-light;
-  background-size: 130px 130px;
+  --popup-sticky-bg: var(--window-theme-bg);
+  --popup-sticky-texture: var(--tex-fine);
+  --popup-sticky-blend: soft-light;
+}
+/* The plate is a gradient, so one colour cannot match it at every height. Where
+   the browser can tell, a head lets the plate itself show until something has
+   scrolled under it. The pane always lies over lines, so it stays solid. */
+@supports (animation-timeline: scroll()) {
+  .theme-forged .managed-panel__content:not([data-window-bg]) {
+    --popup-sticky-bg: transparent;
+    --popup-sticky-texture: none;
+    --popup-sticky-animation: forged-sticky-cover;
+  }
+  .theme-forged .managed-panel__content:not([data-window-bg]) .popup-split-bottom {
+    --popup-sticky-animation: none;
+  }
+}
+@keyframes forged-sticky-cover {
+  from, to {
+    --popup-sticky-bg: var(--window-theme-bg);
+    --popup-sticky-texture: var(--tex-fine);
+  }
 }
 .theme-forged .managed-panel__content:not([data-window-bg]) .popup-split-sticky {
   background-color: transparent;
