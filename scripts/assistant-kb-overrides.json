@@ -169,6 +169,12 @@
       "label": "Rozmiar przycisków (przestarzałe)",
       "note": "Przestarzale — zmigrowane do mobileButtonSettings.buttonSize. Nie proponuj zmian tego klucza."
     },
+    "ui.uiSettings.splitViewEnabled": {
+      "label": "Podział okna przy przewijaniu w górę",
+      "uiLocation": "Menu (☰) → Ustawienia → Interfejs → Okna → Okno wyjścia i lista obiektów",
+      "control": "checkbox",
+      "note": "Dotyczy okna glownego, okien Walka i Czat oraz list pluginow. Wylaczone: po przewinieciu w gore nie ma kreski ani dolnej czesci z najnowszym tekstem."
+    },
     "ui.uiSettings.splitViewHeight": {
       "label": "Wysokość podzielonego widoku",
       "note": "Ustawiane przez przeciaganie belki w interfejsie, nie w panelu ustawien."

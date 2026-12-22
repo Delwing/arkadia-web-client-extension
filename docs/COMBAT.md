@@ -123,4 +123,4 @@ zachowanie.
 |---------|------|
 | `/walkaw` lub `/walka okno` | Otwórz okno walki z logiem komunikatów walki |
 
-> **Wskazówka:** przewinięcie loga w górę dzieli okno walki na dwie części — na dole zostaje przyklejony podgląd najnowszych linii, więc walka leci dalej, a przewijany log stoi w miejscu. Powrót na sam dół zamyka podgląd. Wysokość dolnej części zmienia się przeciąganiem paska między nimi. Tak samo działa okno główne.
+> **Wskazówka:** przewinięcie loga w górę dzieli okno walki na dwie części — na dole zostaje przyklejony podgląd najnowszych linii, więc walka leci dalej, a przewijany log stoi w miejscu. Powrót na sam dół zamyka podgląd. Wysokość dolnej części zmienia się przeciąganiem paska między nimi. Tak samo działa okno główne. Podział można wyłączyć (Menu → Ustawienia → Interfejs → Okna → **Podział okna przy przewijaniu w górę**): przewinięte okno po prostu stoi w miejscu, bez kreski i dolnej części, a powrót na sam dół wznawia podążanie za nowym tekstem.

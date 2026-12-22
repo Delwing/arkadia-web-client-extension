@@ -198,6 +198,7 @@ const CHROME_FIELDS: Record<string, Constraint & { optional?: boolean }> = {
         enumValues: ['auto', 'always', 'never'],
         label: 'Skróty na paskach bindów',
     },
+    splitViewEnabled: { type: 'boolean', label: 'Podział okna przy przewijaniu w górę' },
     splitViewHeight: { type: 'number', min: 0, max: 100, optional: true },
     showCombatTimer: { type: 'boolean', optional: true },
     showTransportLabel: { type: 'boolean', optional: true },

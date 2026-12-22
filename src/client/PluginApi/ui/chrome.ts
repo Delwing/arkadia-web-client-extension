@@ -115,7 +115,7 @@ export interface PluginScrollbackOptions {
    * the last children are cloned, so their event listeners are not carried over.
    */
   renderSplit?: (lines: number) => Node[];
-  /** Called when the split view opens (true) or closes (false). */
+  /** Called when the player scrolls up (true) or is back at the bottom (false), also with the split pane switched off in the settings. */
   onSplitViewChange?: (open: boolean) => void;
   /** How close to the bottom, in px, still counts as "at the bottom" (default 1: only the real bottom closes the split view). */
   bottomThreshold?: number;
@@ -123,7 +123,7 @@ export interface PluginScrollbackOptions {
 
 /** Handle for a scrollback made with {@link UiApi.attachScrollback}. */
 export interface PluginScrollbackHandle {
-  /** Whether the player is scrolled up and the split pane is showing. */
+  /** Whether the player is scrolled up. The split pane shows then, unless they switched it off in the settings. */
   isSplitView(): boolean;
   /** Re-pin and redraw the pane after changing a line in place (the children stayed the same). */
   refresh(): void;

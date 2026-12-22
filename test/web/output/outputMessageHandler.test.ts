@@ -10,6 +10,7 @@ import {
     setupOutputMessageHandler,
     type OutputMessageHandler,
 } from '@web/output/outputMessageHandler.ts';
+import { setSplitPaneEnabled } from '@shared/dom/splitPaneSetting.ts';
 
 type MessageListener = (message?: string | AnsiAwareBuffer, type?: string, timestamp?: number) => void;
 
@@ -66,6 +67,61 @@ describe('setupOutputMessageHandler', () => {
     afterEach(() => {
         handler?.destroy();
         handler = undefined;
+        setSplitPaneEnabled(true);
+    });
+
+    test('with the split pane switched off, scrolling up shows no pane, moves and trims nothing', async () => {
+        setSplitPaneEnabled(false);
+        const { outputWrapper, splitBottom, splitHandle, stickyArea } = setupDom();
+        const client = makeFakeClient();
+        handler = setupOutputMessageHandler(client, {
+            outputWrapper, splitBottom, splitHandle, stickyArea, stickyLines: 3, maxElements: 5, trimSlack: 0,
+        });
+        for (let i = 1; i <= 5; i++) client.emit(`line ${i}`, 'comm');
+        await new Promise(resolve => setTimeout(resolve, 260));
+
+        defineGeometry(outputWrapper, { scrollTop: 300, scrollHeight: 1000 });
+        outputWrapper.dispatchEvent(new Event('scroll'));
+        expect(handler.isSplitView()).toBe(true);
+
+        for (let i = 6; i <= 10; i++) client.emit(`line ${i}`, 'comm');
+        await new Promise(resolve => setTimeout(resolve, 260));
+        expect(splitBottom.classList.contains('split-hidden')).toBe(true);
+        expect(stickyArea.children.length).toBe(0);
+        expect(outputWrapper.scrollTop).toBe(300);
+        expect(outputWrapper.querySelectorAll('.output_msg').length).toBe(10);
+
+        // Back at the bottom: following and trimming resume.
+        defineGeometry(outputWrapper, { scrollTop: 900 });
+        outputWrapper.dispatchEvent(new Event('scroll'));
+        expect(handler.isSplitView()).toBe(false);
+        defineGeometry(outputWrapper, { scrollHeight: 1020 });
+        client.emit('line 11', 'comm');
+        await new Promise(resolve => setTimeout(resolve, 60));
+        expect(outputWrapper.scrollTop).toBe(1020);
+        expect(outputWrapper.querySelectorAll('.output_msg').length).toBe(5);
+    });
+
+    test('switching the split pane while scrolled up takes effect at once and moves nothing', () => {
+        const { outputWrapper, splitBottom, splitHandle, stickyArea } = setupDom();
+        const client = makeFakeClient();
+        handler = setupOutputMessageHandler(client, {
+            outputWrapper, splitBottom, splitHandle, stickyArea, stickyLines: 3,
+        });
+        defineGeometry(outputWrapper, { scrollTop: 300, scrollHeight: 1000 });
+        outputWrapper.dispatchEvent(new Event('scroll'));
+        client.emit('line 1', 'comm');
+        expect(splitBottom.classList.contains('split-hidden')).toBe(false);
+
+        setSplitPaneEnabled(false);
+        expect(splitBottom.classList.contains('split-hidden')).toBe(true);
+        expect(handler.isSplitView()).toBe(true);
+        client.emit('line 2', 'comm');
+
+        setSplitPaneEnabled(true);
+        expect(splitBottom.classList.contains('split-hidden')).toBe(false);
+        expect(stickyArea.children.length).toBe(2);
+        expect(outputWrapper.scrollTop).toBe(300);
     });
 
     test('appends the default .output_msg wrapper for a string message', () => {

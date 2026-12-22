@@ -147,14 +147,14 @@ const CombatPopup: React.FC = () => {
     // Auto-scroll, plus the split view that lets the fight be read while it is
     // still scrolling past — the same engine the main output runs on.
     const [splitHeight, setSplitHeight] = usePopupSetting(POPUP_ID, 'splitHeight', DEFAULT_SPLIT_HEIGHT);
-    const { containerRef, isSplitView, splitPaneRef, splitHandleProps } = useAutoScroll({
+    const { containerRef, isSplitView, showSplitPane, splitPaneRef, splitHandleProps } = useAutoScroll({
         deps: [displayedMessages],
         splitHeight,
         onSplitResize: setSplitHeight,
     });
     splitViewRef.current = isSplitView;
 
-    const stickyMessages = isSplitView ? displayedMessages.slice(-SPLIT_VIEW_LINES) : [];
+    const stickyMessages = showSplitPane ? displayedMessages.slice(-SPLIT_VIEW_LINES) : [];
 
     const renderEntry = (entry: CombatEntry, index: number) =>
         entry.type === "separator" ? (
@@ -213,7 +213,7 @@ const CombatPopup: React.FC = () => {
                 ) : (
                     displayedMessages.map(renderEntry)
                 )}
-                {isSplitView && (
+                {showSplitPane && (
                     <div
                         className="popup-split-bottom"
                         ref={splitPaneRef}

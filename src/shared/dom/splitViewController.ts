@@ -20,6 +20,13 @@ export type SplitViewControllerOptions = {
      * counts as "at the bottom".
      */
     getSplitHeight?: () => number;
+    /**
+     * Whether the host draws a pane but the player switched it off (default
+     * no). Nothing on screen then tells that the view is scrolled up, so it
+     * must not stay "open" while it is in fact at the bottom: new lines would
+     * silently stop being followed.
+     */
+    isPaneOff?: () => boolean;
     /** Called when the user scrolls away from the bottom. */
     onOpen?: () => void;
     /** Called when the view returns to the bottom. */
@@ -56,6 +63,8 @@ export type SplitViewController = {
     pinToBottom(immediate?: boolean): void;
     /** Closes the split view programmatically (host-initiated, e.g. a clear). */
     close(): void;
+    /** With the pane off, closes an open split view that is at the bottom. Hosts call it when the setting changes. */
+    settle(): void;
     /** Starts a split-handle drag. React hosts wire this to the handle's props. */
     startHandleDrag(event: MouseEvent | TouchEvent): void;
     /** Attaches drag listeners to a handle element; returns a detach function. */
@@ -66,6 +75,7 @@ export type SplitViewController = {
 export function createSplitViewController({
     scrollEl,
     getSplitHeight = () => 0,
+    isPaneOff = () => false,
     onOpen,
     onClose,
     onHandleDrag,
@@ -94,6 +104,7 @@ export function createSplitViewController({
         isOpen = true;
         suppress(150);
         onOpen?.();
+        if (isPaneOff()) settleAfterOpen();
     };
 
     const closeSplitView = () => {
@@ -101,6 +112,27 @@ export function createSplitViewController({
         isOpen = false;
         suppress(150);
         onClose?.();
+    };
+
+    const settle = () => {
+        if (isOpen && isPaneOff() && isAtBottom()) closeSplitView();
+    };
+
+    // A wheel up opens the split view before anything has scrolled, and a quick
+    // flick back down lands while detection is held off. If the view turns out
+    // not to have left the bottom (Ctrl+wheel zooms, say), a visible pane shows
+    // it and the user closes it; without one, it is closed here. Lines appended
+    // meanwhile move the bottom away, hence the look at the scroll offset too.
+    let settleTimer: ReturnType<typeof setTimeout> | undefined;
+    const settleAfterOpen = () => {
+        const bottomTop = isAtBottom() ? scrollEl.scrollTop : Infinity;
+        clearTimeout(settleTimer);
+        settleTimer = setTimeout(() => {
+            if (!isOpen || !isPaneOff()) return;
+            if (!isAtBottom() && scrollEl.scrollTop < bottomTop) return;
+            closeSplitView();
+            pinToBottom();
+        }, 200);
     };
 
     const pinToBottom = (immediate = false) => {
@@ -162,6 +194,9 @@ export function createSplitViewController({
             // again. Close it here rather than strand the user in a view that
             // mirrors lines already on screen.
             closeSplitView();
+        } else {
+            // Growing the box can also clamp the view to the bottom.
+            settle();
         }
         return true;
     };
@@ -255,9 +290,11 @@ export function createSplitViewController({
         suppress,
         pinToBottom,
         close: closeSplitView,
+        settle,
         startHandleDrag,
         attachHandle,
         destroy() {
+            clearTimeout(settleTimer);
             scrollEl.removeEventListener('scroll', checkSplitView);
             scrollEl.removeEventListener('wheel', onWheel);
             doc.removeEventListener('mousemove', onDragMove);

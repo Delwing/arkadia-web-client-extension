@@ -1,6 +1,7 @@
-import { beforeEach, describe, expect, test } from 'vitest';
+import { afterEach, beforeEach, describe, expect, test } from 'vitest';
 import { globalStorage } from '@modules/core/storage';
-import { load, save } from '@web/uiSettingsCore';
+import { apply, load, save } from '@web/uiSettingsCore';
+import { isSplitPaneEnabled, setSplitPaneEnabled } from '@shared/dom/splitPaneSetting';
 import { migrateUiSettingsSplit } from '@modules/core/settingsMigrations';
 import { defaultUiSettings } from '@web/defaultUiSettings';
 
@@ -96,6 +97,31 @@ describe('uiSettingsCore load()/save() round-trip', () => {
         save(first);
         const second = load();
         expect(second).toEqual(first);
+    });
+});
+
+describe('splitViewEnabled', () => {
+    afterEach(() => setSplitPaneEnabled(true));
+
+    test('defaults to on, also for a stored blob without it or with a broken value', () => {
+        expect(load().splitViewEnabled).toBe(true);
+        globalStorage.set('uiSettings', { splitViewHeight: 120 } as never);
+        expect(load().splitViewEnabled).toBe(true);
+        globalStorage.set('uiSettings', { splitViewEnabled: 'nie' } as never);
+        expect(load().splitViewEnabled).toBe(true);
+    });
+
+    test('survives save() -> load()', () => {
+        save({ ...load(), splitViewEnabled: false });
+        expect(globalStorage.get('uiSettings')).toHaveProperty('splitViewEnabled', false);
+        expect(load().splitViewEnabled).toBe(false);
+    });
+
+    test('apply() hands it to the scrollbacks', () => {
+        apply({ ...load(), splitViewEnabled: false });
+        expect(isSplitPaneEnabled()).toBe(false);
+        apply(load());
+        expect(isSplitPaneEnabled()).toBe(true);
     });
 });
 

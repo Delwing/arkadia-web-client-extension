@@ -3,12 +3,14 @@
  * (plugin popups via `api.ui.attachScrollback`) rather than through React's
  * `useAutoScroll`. Same engine (`splitViewController`) and the same
  * `.popup-split-*` pane: pinned to the bottom until the user scrolls up, then
- * the newest lines are mirrored into a sticky pane while they read.
+ * the newest lines are mirrored into a sticky pane while they read (unless the
+ * player switched the pane off: then the view only stays where they scrolled).
  *
  * The host only appends, removes or replaces the scroller's children; a
  * MutationObserver re-pins the view and refreshes the mirror after every change.
  */
 import { createSplitViewController } from './splitViewController';
+import { isSplitPaneEnabled, onSplitPaneEnabledChange } from './splitPaneSetting';
 
 export interface ScrollbackOptions {
     /** Newest children mirrored into the pane (default 40). */
@@ -23,14 +25,14 @@ export interface ScrollbackOptions {
      * live handlers (click a command, open a link).
      */
     renderSplit?: (lines: number) => Node[];
-    /** Called when the split view opens (true) or closes (false). */
+    /** Called when the split view opens (true) or closes (false), also with the pane switched off. */
     onSplitViewChange?: (open: boolean) => void;
     /** Slack in px when deciding "at the bottom" (default 1: only the real bottom). */
     bottomThreshold?: number;
 }
 
 export interface ScrollbackHandle {
-    /** Whether the user is scrolled up and the split pane is showing. */
+    /** Whether the user is scrolled up. The split pane shows then, unless the player switched it off. */
     isSplitView(): boolean;
     /** Re-pin and re-mirror after a change that kept the same children (an edited line). */
     refresh(): void;
@@ -92,7 +94,13 @@ export function attachScrollback(scrollEl: HTMLElement, options: ScrollbackOptio
     // The pane sits last among the host's lines so `position: sticky` holds it
     // at the bottom of the scrollport.
     const showPane = () => {
+        if (!isSplitPaneEnabled()) {
+            pane.remove();
+            return;
+        }
+        renderMirror();
         if (scrollEl.lastChild !== pane) scrollEl.appendChild(pane);
+        applyHeight();
     };
 
     const controller = createSplitViewController({
@@ -106,12 +114,11 @@ export function attachScrollback(scrollEl: HTMLElement, options: ScrollbackOptio
         // The pane lies over the content rather than adding below it (see
         // applyHeight), so only the real bottom counts as "at the bottom"
         getSplitHeight: () => 0,
+        isPaneOff: () => !isSplitPaneEnabled(),
         onOpen: () => {
             // The pane bleeds over the scroller's side padding, so match it.
             pane.style.setProperty('--popup-split-gutter', getComputedStyle(scrollEl).paddingLeft || '0px');
-            renderMirror();
             showPane();
-            applyHeight();
             options.onSplitViewChange?.(true);
         },
         onClose: () => {
@@ -132,12 +139,13 @@ export function attachScrollback(scrollEl: HTMLElement, options: ScrollbackOptio
     const sync = () => {
         // Closes a split view whose content shrank to nothing to scroll.
         controller.pinToBottom(true);
-        if (controller.isSplitView()) {
-            showPane();
-            renderMirror();
-            applyHeight();
-        }
+        if (controller.isSplitView()) showPane();
     };
+
+    const offPaneSetting = onSplitPaneEnabledChange(() => {
+        controller.settle();
+        if (controller.isSplitView()) showPane();
+    });
 
     // Our own pane moves come back as mutations too; only the host's count.
     const observer = new MutationObserver((records) => {
@@ -162,6 +170,7 @@ export function attachScrollback(scrollEl: HTMLElement, options: ScrollbackOptio
         },
         remove: () => {
             observer.disconnect();
+            offPaneSetting();
             detachHandle();
             controller.destroy();
             pane.remove();

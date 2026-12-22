@@ -1,8 +1,9 @@
-import { useLayoutEffect, useEffect, useState, useRef, RefObject } from 'react';
+import { useLayoutEffect, useEffect, useState, useRef, useSyncExternalStore, RefObject } from 'react';
 import {
   createSplitViewController,
   type SplitViewController,
 } from '@shared/dom/splitViewController';
+import { isSplitPaneEnabled, onSplitPaneEnabledChange } from '@shared/dom/splitPaneSetting';
 
 export interface UseAutoScrollOptions {
   /** Threshold in pixels from bottom to consider "near bottom" (default: 50) */
@@ -11,7 +12,7 @@ export interface UseAutoScrollOptions {
   deps?: React.DependencyList;
   /**
    * Height in px of the sticky split pane the caller renders while
-   * `isSplitView` is true. Only callers that render one pass it: the hook then
+   * `showSplitPane` is true. Only callers that render one pass it: the hook then
    * lays the pane over the last lines and closes it only at the real bottom.
    */
   splitHeight?: number;
@@ -24,8 +25,10 @@ export interface UseAutoScrollResult {
   containerRef: RefObject<HTMLDivElement | null>;
   /** Whether auto-scroll is enabled (false while the user is scrolled up) */
   autoScroll: boolean;
-  /** Whether the user is scrolled up — render the split pane while true */
+  /** Whether the user is scrolled up (the split pane may still be switched off) */
   isSplitView: boolean;
+  /** Render the split pane while true: scrolled up, and not switched off in the UI settings */
+  showSplitPane: boolean;
   /** Ref for the sticky split pane, so its real height can be measured */
   splitPaneRef: RefObject<HTMLDivElement | null>;
   /** Spread onto the split pane's drag handle to make it resizable */
@@ -43,7 +46,7 @@ export interface UseAutoScrollResult {
  * like the main window: pinned to the bottom until the user scrolls up, paused
  * while they read, re-pinned when they come back. Callers that also render a
  * sticky pane (see `CombatPopup`) pass `splitHeight`/`onSplitResize` and use
- * `isSplitView`, `splitPaneRef` and `splitHandleProps`; callers that only want
+ * `showSplitPane`, `splitPaneRef` and `splitHandleProps`; callers that only want
  * auto-scroll can ignore all of those.
  *
  * @example
@@ -61,6 +64,8 @@ export function useAutoScroll(options: UseAutoScrollOptions = {}): UseAutoScroll
   const containerRef = useRef<HTMLDivElement>(null);
   const splitPaneRef = useRef<HTMLDivElement>(null);
   const [isSplitView, setIsSplitView] = useState(false);
+  const paneEnabled = useSyncExternalStore(onSplitPaneEnabledChange, isSplitPaneEnabled);
+  const showSplitPane = isSplitView && paneEnabled;
 
   // Latest callback without re-creating the controller on every render.
   const onSplitResizeRef = useRef(onSplitResize);
@@ -92,6 +97,7 @@ export function useAutoScroll(options: UseAutoScrollOptions = {}): UseAutoScroll
         bottomThreshold: hasPane ? 1 : threshold,
         // The pane covers lines rather than adding below them: covered is not seen
         getSplitHeight: () => 0,
+        isPaneOff: () => hasPane && !isSplitPaneEnabled(),
         onOpen: () => setIsSplitView(true),
         onClose: () => setIsSplitView(false),
         // Both fire the same callback: the live value keeps the pane tracking
@@ -119,6 +125,10 @@ export function useAutoScroll(options: UseAutoScrollOptions = {}): UseAutoScroll
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, deps);
 
+  useLayoutEffect(() => {
+    controllerRef.current?.controller.settle();
+  }, [paneEnabled]);
+
   // Back at the bottom once the pane is gone.
   useLayoutEffect(() => {
     if (!isSplitView) controllerRef.current?.controller.pinToBottom(true);
@@ -132,7 +142,7 @@ export function useAutoScroll(options: UseAutoScrollOptions = {}): UseAutoScroll
   // step with the window: the CSS max-height may clamp it.
   useLayoutEffect(() => {
     const pane = splitPaneRef.current;
-    if (!isSplitView || !pane) return;
+    if (!showSplitPane || !pane) return;
     const overlay = () => {
       pane.style.marginTop = `${-pane.offsetHeight}px`;
     };
@@ -140,7 +150,7 @@ export function useAutoScroll(options: UseAutoScrollOptions = {}): UseAutoScroll
     const resizeObserver = new ResizeObserver(overlay);
     resizeObserver.observe(pane);
     return () => resizeObserver.disconnect();
-  }, [isSplitView, splitHeight]);
+  }, [showSplitPane, splitHeight]);
 
   const startDrag = (event: React.MouseEvent | React.TouchEvent) => {
     controllerRef.current?.controller.startHandleDrag(event.nativeEvent as MouseEvent | TouchEvent);
@@ -150,6 +160,7 @@ export function useAutoScroll(options: UseAutoScrollOptions = {}): UseAutoScroll
     containerRef,
     autoScroll: !isSplitView,
     isSplitView,
+    showSplitPane,
     splitPaneRef,
     splitHandleProps: {
       onMouseDown: startDrag,
