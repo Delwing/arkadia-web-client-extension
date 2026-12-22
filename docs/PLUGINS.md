@@ -1657,6 +1657,8 @@ list.append(wiersz);          // przypięte do dołu albo skopiowane do panelu
 scrollback.refresh();         // po zmianie wiersza w miejscu
 ```
 
+Gracz może wyłączyć podział ekranu w ustawieniach interfejsu. Panel się wtedy nie pokazuje i `renderSplit` nie jest wywoływane, ale reszta działa jak zwykle: przewinięta lista stoi w miejscu, a `isSplitView()` i `onSplitViewChange` dalej mówią, czy gracz jest przewinięty w górę.
+
 Przy wyłączeniu pluginu lista przestaje być obsługiwana sama.
 
 ### Stopka

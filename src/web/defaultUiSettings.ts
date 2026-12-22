@@ -66,6 +66,7 @@ export const defaultChromeSettings: ChromeSettings = {
     mobileFooterExpand: 'toggle',
     keepMultibindsVisible: false,
     multibindKeyHints: 'auto',
+    splitViewEnabled: true,
     alwaysVisibleBars: [],
     barOrder: ['hp', 'fatigue', 'stuffed', 'encumbrance', 'soaked', 'mana', 'improve', 'form', 'intox', 'headache', 'panic'],
     ttsEnabled: true,

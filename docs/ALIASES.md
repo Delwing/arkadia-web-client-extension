@@ -65,7 +65,7 @@ Zakresy działają rosnąco (`1-7`) i malejąco (`7-1`). Maksymalnie 50 iteracji
 
 > **Wyrównanie tekstu:** przyciski nad polem treści wybierają, jak tekst listu jest ułożony w szablonie: justowany (domyślnie), do lewej, wyśrodkowany albo do prawej. Wybór dotyczy całej treści, od razu widać go w podglądzie i jest zapamiętywany dla kolejnych listów. Linia zaczynająca się od `>` jest zawsze wyrównana do prawej (np. podpis).
 
-> **Wskazówka:** W oknie czatu przycisk "Drużyna" filtruje wiadomości od członków drużyny. Przewinięcie historii w górę dzieli okno na dwie części — na dole zostaje przyklejony podgląd najnowszych wiadomości, tak samo jak w oknie głównym i w oknie walki.
+> **Wskazówka:** W oknie czatu przycisk "Drużyna" filtruje wiadomości od członków drużyny. Przewinięcie historii w górę dzieli okno na dwie części — na dole zostaje przyklejony podgląd najnowszych wiadomości, tak samo jak w oknie głównym i w oknie walki. Podział wszystkich tych okien wyłącza ustawienie **Podział okna przy przewijaniu w górę** (Menu → Ustawienia → Interfejs → Okna).
 
 ## Czas
 

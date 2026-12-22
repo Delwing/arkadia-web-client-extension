@@ -7,6 +7,7 @@ import {type ActiveCommandLine, setActiveCommandLine} from "./activeCommandLine"
 import {isAnyModalOpen} from "@web/modals/appModal.ts";
 import {globalStorage} from "@modules/core/storage";
 import {isNumpadNotNavigation} from "@modules/core/numpadKeys";
+import {isSplitPaneEnabled} from "@shared/dom/splitPaneSetting.ts";
 
 export interface CommandInputDeps {
     messageInput: HTMLTextAreaElement;
@@ -325,7 +326,8 @@ export class CommandInputController {
             if (wrapper.scrollHeight <= wrapper.clientHeight) return;
             e.preventDefault();
             const splitBottom = document.getElementById('split-bottom');
-            const splitHeight = splitBottom
+            // The pane shows once scrolled up; switched off, it never covers anything.
+            const splitHeight = splitBottom && isSplitPaneEnabled()
                 ? (splitBottom.offsetHeight || parseFloat(splitBottom.style.height) || wrapper.clientHeight * 0.3)
                 : 0;
             const delta = (wrapper.clientHeight - splitHeight) * 0.9;

@@ -1,5 +1,6 @@
 import {AnsiAwareBuffer} from "@client/ansi/FormatState";
 import {createSplitViewController} from "@shared/dom/splitViewController.ts";
+import {isSplitPaneEnabled, onSplitPaneEnabledChange} from "@shared/dom/splitPaneSetting.ts";
 
 export type MessageHandlerClient = {
     on(event: 'message', listener: (message?: string | AnsiAwareBuffer, type?: string, timestamp?: number) => void): void;
@@ -23,6 +24,8 @@ type OutputHandlerOptions = {
 
 export type OutputMessageHandler = {
     destroy(): void;
+    // Whether the user is scrolled up. The pane shows then too, unless it is
+    // switched off in the UI settings.
     isSplitView(): boolean;
     // Suppresses split-view (re)detection for the given duration. Exposed so a
     // host can debounce its own layout churn (stock suppresses across
@@ -332,20 +335,22 @@ export function setupOutputMessageHandler(
     const paneResize = new ResizeObserver(overlayPane);
     paneResize.observe(splitBottom);
 
+    // Scrolled up, the pane shows - unless the player switched it off.
+    const syncPane = () => {
+        const shown = splitView.isSplitView() && isSplitPaneEnabled();
+        splitBottom.classList.toggle('split-hidden', !shown);
+        overlayPane();
+        if (shown) refreshStickyArea();
+        else stickyArea.replaceChildren();
+    };
+
     const splitView = createSplitViewController({
         scrollEl: outputWrapper,
+        isPaneOff: () => !isSplitPaneEnabled(),
         // Covered lines are not seen lines any more: only the real bottom counts
         getSplitHeight: () => 0,
-        onOpen: () => {
-            splitBottom.classList.remove('split-hidden');
-            overlayPane();
-            refreshStickyArea();
-        },
-        onClose: () => {
-            splitBottom.classList.add('split-hidden');
-            overlayPane();
-            stickyArea.replaceChildren();
-        },
+        onOpen: syncPane,
+        onClose: syncPane,
         onHandleDrag: (heightPx) => {
             splitBottom.style.height = `${heightPx}px`;
             overlayPane();
@@ -358,6 +363,10 @@ export function setupOutputMessageHandler(
         },
     });
     const detachHandle = splitView.attachHandle(splitHandle);
+    const offPaneSetting = onSplitPaneEnabledChange(() => {
+        splitView.settle();
+        syncPane();
+    });
 
     // Fixtures of the wrapper (the split pane, anything marked data-output-keep
     // such as the toast strip) are never trimmed and do not count as lines.
@@ -451,7 +460,7 @@ export function setupOutputMessageHandler(
         }
 
         if (splitView.isSplitView()) {
-            if (rebuild) {
+            if (rebuild && isSplitPaneEnabled()) {
                 stickyArea.appendChild(rebuild());
                 while (stickyArea.childElementCount > stickyLines && stickyArea.firstElementChild) {
                     stickyArea.removeChild(stickyArea.firstElementChild);
@@ -477,6 +486,7 @@ export function setupOutputMessageHandler(
         destroy() {
             client.off('message', handleMessage);
             detachHandle();
+            offPaneSetting();
             splitView.destroy();
             paneResize.disconnect();
             if (currentOutputWrapper === outputWrapper) {

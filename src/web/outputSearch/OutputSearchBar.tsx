@@ -4,6 +4,7 @@ import { canSearchLogs, requestLogSearch } from "@web/logSearchRequest.ts";
 import { clearMatches, findInLines, findInOutput, paintMatches, revealMatch, type OutputMatch } from "./outputSearch";
 import { closeOutputSearch, getOutputSearchRequest, subscribeOutputSearch } from "./outputSearchState";
 import { OUTPUT_BLOCK_CLASS, isOutputLine } from "@web/output/outputMessageHandler.ts";
+import { isSplitPaneEnabled } from "@shared/dom/splitPaneSetting.ts";
 
 interface OutputSearchBarProps {
     outputWrapper: HTMLElement;
@@ -70,7 +71,7 @@ function SearchBar({ initialQuery, outputWrapper, splitBottom, skip, commandInpu
 
     const reveal = useCallback((match: OutputMatch | undefined) => {
         if (!match) return;
-        const covered = splitBottom.offsetHeight || outputWrapper.clientHeight * 0.3;
+        const covered = isSplitPaneEnabled() ? splitBottom.offsetHeight || outputWrapper.clientHeight * 0.3 : 0;
         revealMatch(outputWrapper, match, covered);
     }, [outputWrapper, splitBottom]);
 

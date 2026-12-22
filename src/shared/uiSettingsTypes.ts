@@ -269,6 +269,8 @@ export interface ChromeSettings extends DeviceViewSettings {
      * @shared/dom/hardwareKeyboard); 'always' / 'never' settle it by hand.
      */
     multibindKeyHints: MultibindKeyHints;
+    /** Scrolled-up views (output, Walka, Czat, plugin scrollbacks) show the newest lines in a pane at the bottom. */
+    splitViewEnabled: boolean;
     splitViewHeight?: number;
     showCombatTimer?: boolean;
     showTransportLabel?: boolean;

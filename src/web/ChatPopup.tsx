@@ -59,7 +59,7 @@ const ChatPopup: React.FC = () => {
     // Auto-scroll, plus the split view that keeps the newest lines in sight
     // while the scrollback is being read — the same engine the main output runs on.
     const [splitHeight, setSplitHeight] = usePopupSetting(POPUP_ID, 'splitHeight', DEFAULT_SPLIT_HEIGHT);
-    const { containerRef, isSplitView, splitPaneRef, splitHandleProps } = useAutoScroll({
+    const { containerRef, isSplitView, showSplitPane, splitPaneRef, splitHandleProps } = useAutoScroll({
         deps: [displayedMessages],
         splitHeight,
         onSplitResize: setSplitHeight,
@@ -119,7 +119,7 @@ const ChatPopup: React.FC = () => {
                 ) : (
                     displayedMessages.map(renderEntry)
                 )}
-                {isSplitView && (
+                {showSplitPane && (
                     <div
                         className="popup-split-bottom"
                         ref={splitPaneRef}

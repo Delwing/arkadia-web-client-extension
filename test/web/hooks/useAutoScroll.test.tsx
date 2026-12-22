@@ -3,18 +3,22 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import React, { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { useAutoScroll } from '@web/hooks/useAutoScroll';
+import { setSplitPaneEnabled } from '@shared/dom/splitPaneSetting';
 
 (globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 let split = false;
 
-function Scrollback({ withPane }: { withPane: boolean }) {
-  const { containerRef, isSplitView, splitPaneRef } = useAutoScroll(withPane ? { splitHeight: 120 } : {});
+function Scrollback({ withPane, lines = 1 }: { withPane: boolean; lines?: number }) {
+  const { containerRef, isSplitView, showSplitPane, splitPaneRef } = useAutoScroll({
+    deps: [lines],
+    ...(withPane ? { splitHeight: 120 } : {}),
+  });
   split = isSplitView;
   return (
     <div id="list" ref={containerRef}>
       <div>line</div>
-      {isSplitView && <div className="popup-split-bottom" ref={splitPaneRef} style={{ height: 120 }} />}
+      {showSplitPane && <div className="popup-split-bottom" ref={splitPaneRef} style={{ height: 120 }} />}
     </div>
   );
 }
@@ -47,6 +51,7 @@ describe('useAutoScroll split view', () => {
   afterEach(() => {
     act(() => root.unmount());
     container.remove();
+    setSplitPaneEnabled(true);
     if (offsetHeight) Object.defineProperty(HTMLElement.prototype, 'offsetHeight', offsetHeight);
   });
 
@@ -85,5 +90,44 @@ describe('useAutoScroll split view', () => {
     scrollTo(list, 860);
     expect(split).toBe(false);
     expect(list.style.willChange).toBe('');
+  });
+
+  it('with the pane switched off holds the view still while scrolled up, and follows again at the bottom', async () => {
+    setSplitPaneEnabled(false);
+    act(() => root.render(<Scrollback withPane />));
+    const list = container.querySelector('#list') as HTMLElement;
+    scrollTo(list, 900);
+    await wait(300);
+
+    scrollTo(list, 0);
+    // Still "split view" for the callers: it is what raises their line limit
+    expect(split).toBe(true);
+    expect(container.querySelector('.popup-split-bottom')).toBeNull();
+
+    act(() => root.render(<Scrollback withPane lines={2} />));
+    await wait(300);
+    expect(list.scrollTop).toBe(0);
+
+    scrollTo(list, 900);
+    expect(split).toBe(false);
+    list.scrollTop = 850;
+    act(() => root.render(<Scrollback withPane lines={3} />));
+    expect(list.scrollTop).toBe(1000);
+  });
+
+  it('shows and hides the pane at once when the setting changes while scrolled up', async () => {
+    act(() => root.render(<Scrollback withPane />));
+    const list = container.querySelector('#list') as HTMLElement;
+    scrollTo(list, 900);
+    await wait(300);
+    scrollTo(list, 0);
+
+    act(() => setSplitPaneEnabled(false));
+    expect(container.querySelector('.popup-split-bottom')).toBeNull();
+    expect(list.scrollTop).toBe(0);
+
+    act(() => setSplitPaneEnabled(true));
+    expect((container.querySelector('.popup-split-bottom') as HTMLElement).style.marginTop).toBe('-120px');
+    expect(list.scrollTop).toBe(0);
   });
 });

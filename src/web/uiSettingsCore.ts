@@ -24,6 +24,8 @@ import {
     setBehaviorSettings,
 } from "@modules/core/settings";
 import {chromeSettingsKeys} from "@shared/settingsDefaults";
+import {setSplitPaneEnabled} from "@shared/dom/splitPaneSetting.ts";
+import {getOutputHandler} from "@web/app/shell/outputHandle.ts";
 import {FOOTER_PRESET_IDS, type FooterLayoutChoice, type FooterLayoutTweakSet, type FooterPresetId} from "@shared/footerLayoutTypes.ts";
 import {sanitizeFooterLayout} from "@shared/footerLayoutSanitize.ts";
 import {loadLayoutState} from "@web/layout";
@@ -392,6 +394,7 @@ export function apply(settings: UiSettings) {
             splitBottom.style.height = settings.splitViewHeight + 'px';
         }
     }
+    setSplitPaneEnabled(settings.splitViewEnabled);
     const mainContainer = document.getElementById('main-container') as HTMLElement | null;
     if (mainContainer && settings.mapPosition !== 'top-overlay') {
         mainContainer.style.paddingTop = '';
@@ -402,8 +405,9 @@ export function apply(settings: UiSettings) {
     }
     // Re-pin after the font/padding changes above — but not while the user is
     // reading the scrollback: saving the split pane's dragged height lands here
-    // too, and would yank the top pane to the bottom.
-    if (content && (!splitBottom || splitBottom.classList.contains('split-hidden'))) {
+    // too, and would yank the top pane to the bottom. Asked of the output, not
+    // of the pane: scrolled up with the pane switched off, none is showing.
+    if (content && !getOutputHandler()?.isSplitView()) {
         content.scrollTop = content.scrollHeight;
     }
     // The map only hears about map settings that changed: every push redraws
@@ -703,6 +707,9 @@ export function load(): UiSettings {
             const customThemeColor = (typeof parsed.customThemeColor === 'string' && /^#[0-9a-f]{6}$/i.test(parsed.customThemeColor))
                 ? parsed.customThemeColor
                 : undefined;
+            const splitViewEnabled = typeof parsed.splitViewEnabled === 'boolean'
+                ? parsed.splitViewEnabled
+                : defaultUiSettings.splitViewEnabled;
             const splitViewHeight = typeof parsed.splitViewHeight === 'number' && parsed.splitViewHeight >= 60
                 ? parsed.splitViewHeight
                 : undefined;
@@ -782,6 +789,7 @@ export function load(): UiSettings {
                 outputBottomPadding,
                 outputMaxElements,
                 pingInterval,
+                splitViewEnabled,
                 splitViewHeight,
                 colorTheme,
                 customThemeColor,

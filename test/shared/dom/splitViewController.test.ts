@@ -120,6 +120,49 @@ describe('createSplitViewController', () => {
         expect(scrollEl.scrollTop).toBe(0);
     });
 
+    describe('with the pane switched off', () => {
+        const wheel = (scrollEl: HTMLElement, deltaY: number) => scrollEl.dispatchEvent(new WheelEvent('wheel', { deltaY }));
+        const wait = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
+
+        test('a wheel up that scrolls nothing (Ctrl+wheel) does not stop following', async () => {
+            const { scrollEl, controller } = create({ isPaneOff: () => true });
+            defineGeometry(scrollEl, { scrollTop: 900, scrollHeight: 1000, clientHeight: 100 });
+            wheel(scrollEl, -100);
+            expect(controller.isSplitView()).toBe(true);
+            // A line arriving meanwhile moves the bottom away
+            defineGeometry(scrollEl, { scrollHeight: 1020 });
+            await wait(300);
+            expect(controller.isSplitView()).toBe(false);
+            expect(scrollEl.scrollTop).toBe(1020);
+        });
+
+        test('a wheel up that scrolls stays scrolled up', async () => {
+            const { scrollEl, controller } = create({ isPaneOff: () => true });
+            defineGeometry(scrollEl, { scrollTop: 900, scrollHeight: 1000, clientHeight: 100 });
+            wheel(scrollEl, -100);
+            defineGeometry(scrollEl, { scrollTop: 800 });
+            await wait(300);
+            expect(controller.isSplitView()).toBe(true);
+            expect(scrollEl.scrollTop).toBe(800);
+        });
+
+        test('settle closes only at the bottom, and never with the pane on', () => {
+            let off = false;
+            const { scrollEl, controller } = create({ isPaneOff: () => off });
+            defineGeometry(scrollEl, { scrollTop: 900, scrollHeight: 1000, clientHeight: 100 });
+            wheel(scrollEl, -100);
+            controller.settle();
+            expect(controller.isSplitView()).toBe(true);
+            off = true;
+            defineGeometry(scrollEl, { scrollTop: 500 });
+            controller.settle();
+            expect(controller.isSplitView()).toBe(true);
+            defineGeometry(scrollEl, { scrollTop: 900 });
+            controller.settle();
+            expect(controller.isSplitView()).toBe(false);
+        });
+    });
+
     test('closes the split view when the content no longer fills the view', () => {
         const { scrollEl, controller } = create();
 

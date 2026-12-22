@@ -1,4 +1,5 @@
 import { attachScrollback, type ScrollbackHandle } from '@shared/dom/scrollback';
+import { setSplitPaneEnabled } from '@shared/dom/splitPaneSetting';
 
 function defineGeometry(el: HTMLElement, geometry: { scrollTop?: number; scrollHeight?: number; clientHeight?: number; clientWidth?: number }) {
     for (const [key, value] of Object.entries(geometry)) {
@@ -31,6 +32,7 @@ describe('attachScrollback', () => {
     afterEach(() => {
         scrollback?.remove();
         scrollback = undefined;
+        setSplitPaneEnabled(true);
     });
 
     const scrollUp = async () => {
@@ -115,6 +117,44 @@ describe('attachScrollback', () => {
         defineGeometry(scrollEl, { scrollTop: 0 });
         scrollEl.append(line('d'));
         await flushMutations();
+        expect(scrollEl.scrollTop).toBe(0);
+    });
+
+    test('with the split pane switched off, scrolling up only holds the view still', async () => {
+        setSplitPaneEnabled(false);
+        const changes: boolean[] = [];
+        scrollback = attachScrollback(scrollEl, { onSplitViewChange: open => changes.push(open) });
+        await scrollUp();
+
+        expect(scrollback.isSplitView()).toBe(true);
+        expect(pane()).toBeNull();
+        scrollEl.append(line('d'));
+        await flushMutations();
+        expect(pane()).toBeNull();
+        expect(scrollEl.scrollTop).toBe(0);
+
+        await waitOutSuppression();
+        defineGeometry(scrollEl, { scrollTop: 900 });
+        scrollEl.dispatchEvent(new Event('scroll'));
+        expect(changes).toEqual([true, false]);
+        defineGeometry(scrollEl, { scrollHeight: 1020 });
+        scrollEl.append(line('e'));
+        await flushMutations();
+        expect(scrollEl.scrollTop).toBe(1020);
+    });
+
+    test('switching the split pane while scrolled up takes effect at once', async () => {
+        scrollback = attachScrollback(scrollEl);
+        await scrollUp();
+
+        setSplitPaneEnabled(false);
+        expect(pane()).toBeNull();
+        expect(scrollback.isSplitView()).toBe(true);
+        expect(scrollEl.scrollTop).toBe(0);
+
+        setSplitPaneEnabled(true);
+        expect(scrollEl.lastElementChild).toBe(pane());
+        expect(mirrored()).toEqual(['a', 'b', 'c']);
         expect(scrollEl.scrollTop).toBe(0);
     });
 });
