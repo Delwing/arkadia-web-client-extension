@@ -1,32 +1,10 @@
 import { useEffect, useState } from "react";
-import { globalStorage } from "@modules/core/storage";
 import { getMapSettings, onMapSettingsChange } from "@modules/core/settings";
 import { useCharState, useFormDisabled } from "./charStateStore";
 import { PREVIEW_CHAR_STATE, useFooterPreview } from "./layout/previewContext";
 import { DEFAULT_VITAL_ORDER } from "./vitalsModel";
 import { VITAL_EMOJI, VITAL_LABELS, VITAL_NAMES, visibleVitals, type VitalReading } from "./vitalsModel";
-
-/**
- * `uiSettings.footerMode` (Stopka → Tryb stopki):
- * 0 Liczbowy "6/7" · 1 Pasek "[######-]" one mark per point · 2 Pasek jednolity,
- * the same on a fixed 10 · 3 Pasek graficzny, a thin meter with the numbers ·
- * 4 Kafelki, one pip per point (the default).
- */
-export type VitalsMode = 0 | 1 | 2 | 3 | 4;
-
-function readLayout(): { order: string[]; always: string[]; mode: VitalsMode } {
-  const settings = globalStorage.get("uiSettings") as {
-    barOrder?: string[];
-    alwaysVisibleBars?: string[];
-    footerMode?: number;
-  } | null;
-  const mode = settings?.footerMode;
-  return {
-    order: Array.isArray(settings?.barOrder) ? settings.barOrder : [],
-    always: Array.isArray(settings?.alwaysVisibleBars) ? settings.alwaysVisibleBars : [],
-    mode: typeof mode === "number" && mode >= 0 && mode <= 4 ? (mode as VitalsMode) : 4,
-  };
-}
+import { useVitalsSettings, type VitalsMode } from "./vitalsSettings";
 
 function Meter({ reading, mode }: { reading: VitalReading; mode: VitalsMode }) {
   const { value, max } = reading;
@@ -73,14 +51,10 @@ export default function Vitals({ withoutImprove = false, showAll = false }: {
   const preview = useFooterPreview();
   const state = preview ? { ...PREVIEW_CHAR_STATE, ...live } : live;
   const formDisabled = preview ? false : liveFormDisabled;
-  const [layout, setLayout] = useState(readLayout);
+  const layout = useVitalsSettings();
   const [emoji, setEmoji] = useState(() => getMapSettings().emojiLabels);
 
-  useEffect(() => {
-    const offChrome = globalStorage.onChange("uiSettings", () => setLayout(readLayout()));
-    const offMap = onMapSettingsChange((map) => setEmoji(map.emojiLabels));
-    return () => { offChrome(); offMap(); };
-  }, []);
+  useEffect(() => onMapSettingsChange((map) => setEmoji(map.emojiLabels)), []);
 
   const vitals = visibleVitals(state, layout.order, preview || showAll ? DEFAULT_VITAL_ORDER : layout.always, formDisabled)
     .filter((reading) => !withoutImprove || reading.key !== "improve");

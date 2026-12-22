@@ -107,7 +107,7 @@ export default function NodeFields({ node, onChange }: { node: FooterNode; onCha
             return (
                 <>
                     {grow}
-                    <RangeField id="fl-vitals-per-row" label="Pasków w linii (0 = wszystkie w jednej)" value={node.perRow ?? 0} min={0} max={11} step={1} onChange={(v) => onChange({ ...node, perRow: v > 0 ? v : undefined })} />
+                    <RangeField id="fl-vitals-per-row" label="Pasków w linii (0 = ile się zmieści)" value={node.perRow ?? 0} min={0} max={11} step={1} onChange={(v) => onChange({ ...node, perRow: v > 0 ? v : undefined })} />
                     <CheckboxRow id="fl-improve-bar" label="Postępy jako pasek pod stanem postaci" checked={node.improveBar === true} onChange={(v) => onChange({ ...node, improveBar: v || undefined })} />
                 </>
             );

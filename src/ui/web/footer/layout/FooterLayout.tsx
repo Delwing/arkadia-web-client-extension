@@ -1,10 +1,9 @@
-import { Fragment, useMemo, type CSSProperties, type ReactNode } from "react";
+import { Fragment, useMemo, type ReactNode } from "react";
 import type { FooterBand, FooterBlockNode, FooterLayout as Layout, FooterNode } from "@shared/footerLayoutTypes";
 import MultiBindStrip from "../MultiBindStrip";
-import Vitals from "../Vitals";
+import VitalsBlock from "../VitalsBlock";
 import ChipZone from "../ChipZone";
 import ExitCompass from "../ExitCompass";
-import ImproveBar from "../ImproveBar";
 import { claimedChipIds } from "./layoutTree";
 import { useFooterPreview } from "./previewContext";
 
@@ -34,24 +33,8 @@ function sharedBlock(node: FooterBlockNode, claimed: ReadonlySet<string>, previe
       return <ChipZone block={node} claimed={claimed} />;
     case "multibinds":
       return <MultiBindStrip alwaysVisible={node.alwaysVisible || preview} />;
-    case "vitals": {
-      const row = (
-        <div
-          id="char-state-vitals"
-          className={`status-vitals${node.perRow ? " status-vitals--grid" : ""}`}
-          style={node.perRow ? ({ "--vitals-per-row": node.perRow } as CSSProperties) : undefined}
-        >
-          <Vitals withoutImprove={node.improveBar} />
-        </div>
-      );
-      if (!node.improveBar) return row;
-      return (
-        <div className="footer-vitals">
-          {row}
-          <ImproveBar />
-        </div>
-      );
-    }
+    case "vitals":
+      return <VitalsBlock block={node} />;
     case "compass":
       return <ExitCompass />;
     case "reconnect":

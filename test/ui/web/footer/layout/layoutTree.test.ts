@@ -1,6 +1,6 @@
 import type { FooterBlockNode, FooterLayout } from "@shared/footerLayoutTypes";
 import { layoutTweaks, tweakLayout } from "@web-ui/footer/layout/layoutTree";
-import { ARKADIA_FOOTER_LAYOUT, STOCK_FOOTER_LAYOUT } from "@web-ui/footer/layout/presets";
+import { ARKADIA_FOOTER_LAYOUT, FORGE_FOOTER_LAYOUT, STOCK_FOOTER_LAYOUT } from "@web-ui/footer/layout/presets";
 
 const blocks = (layout: FooterLayout): FooterBlockNode[] =>
   layout.bands.flatMap((band) => band.children).filter((node): node is FooterBlockNode => node.type === "block");
@@ -29,6 +29,13 @@ describe("tweakLayout", () => {
     expect(block(layout, "compass")).toMatchObject({ grow: 20 });
 
     expect(block(tweakLayout(ARKADIA_FOOTER_LAYOUT, { compass: false }), "compass")).toBeUndefined();
+  });
+
+  it("fits the Forge vitals to the line until a number is set, and again at 0", () => {
+    expect(layoutTweaks(FORGE_FOOTER_LAYOUT).vitalsPerRow).toBe(0);
+    expect(block(tweakLayout(FORGE_FOOTER_LAYOUT, { improveBar: false }), "vitals")).toMatchObject({ perRow: 0 });
+    expect(block(tweakLayout(FORGE_FOOTER_LAYOUT, { vitalsPerRow: 5 }), "vitals")).toMatchObject({ perRow: 5 });
+    expect(block(tweakLayout(FORGE_FOOTER_LAYOUT, { vitalsPerRow: 0 }), "vitals")).toMatchObject({ perRow: 0 });
   });
 
   it("only touches what the layout has, and pulls values into range", () => {

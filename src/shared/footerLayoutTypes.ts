@@ -59,7 +59,10 @@ export interface FooterMultibindsBlock extends FooterNodeBase {
 export interface FooterVitalsBlock extends FooterNodeBase {
     type: 'block';
     block: 'vitals';
-    /** Vitals per line, wrapping onto more lines; unset keeps them on one. */
+    /**
+     * Vitals per line, wrapping onto more lines; unset puts as many on a line as
+     * fit. 0 is the same, for a preset that offers the number as a tweak.
+     */
     perRow?: number;
     /** Postępy left out of the vitals and drawn under them as a bar, one tick per point. */
     improveBar?: boolean;
@@ -122,7 +125,7 @@ export interface FooterLayoutTweaks {
     chipArrange?: 'fold' | 'wrap';
     /** Lines in the chip grid. */
     chipRows?: number;
-    /** Vitals per line. */
+    /** Vitals per line; 0 leaves it to the layout. */
     vitalsPerRow?: number;
     /** Postępy as a bar under the vitals rather than one of them. */
     improveBar?: boolean;
@@ -138,7 +141,7 @@ export type FooterLayoutTweak = keyof FooterLayoutTweaks;
 /** The tweaks each layout offers, in the order the settings show them. */
 export const FOOTER_PRESET_TWEAKS: Record<FooterPresetId, readonly FooterLayoutTweak[]> = {
     stock: ['chipLook', 'chipArrange', 'improveBar'],
-    forge: ['chipLook', 'improveBar'],
+    forge: ['chipLook', 'vitalsPerRow', 'improveBar'],
     arkadia: ['chipLook', 'chipRows', 'vitalsPerRow', 'improveBar', 'compass', 'compassWidth', 'chipsWidth'],
 };
 

@@ -50,7 +50,7 @@ function block(raw: Raw): FooterBlockNode | null {
         case 'vitals':
             return withOptional<FooterBlockNode>({ type: 'block', block: 'vitals' }, {
                 grow,
-                perRow: int(raw.perRow, 1, 11),
+                perRow: int(raw.perRow, 0, 11),
                 improveBar: raw.improveBar === true ? true : undefined,
             });
         case 'compass':

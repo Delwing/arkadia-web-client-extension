@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from "react";
-import VitalGems from "../VitalGems";
+import ForgedVitals from "../ForgedVitals";
 import type { FooterSkin } from "./FooterLayout";
 import { stockFooterSkin } from "./stockSkin";
 
@@ -21,20 +21,14 @@ export const useForgedTheme = (): boolean => useSyncExternalStore(subscribeToBod
 /**
  * The stock footer drawn as the Kuźnia plate: the stock bands (their ids are
  * what the footer CSS, the phone footer and e2e know), an engraved seam
- * between them, and the vitals as stone gems (Postępy as a bar under them
- * when the layout asks, so they stack in the stock vitals column).
+ * between them, and the vitals as stone gems unless the player picked another
+ * mode for them.
  */
 export const forgedFooterSkin: FooterSkin = {
   band: stockFooterSkin.band,
   separator: () => <div className="hud-seam" />,
   block(node) {
-    if (node.block === "vitals") {
-      return (
-        <div className="footer-vitals">
-          <VitalGems improveBar={node.improveBar === true} />
-        </div>
-      );
-    }
+    if (node.block === "vitals") return <ForgedVitals block={node} />;
     return stockFooterSkin.block?.(node);
   },
 };

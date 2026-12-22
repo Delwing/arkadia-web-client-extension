@@ -56,6 +56,8 @@ export default function FooterLayoutSettings({ value, onChange }: FooterLayoutSe
         if (!layout) return;
         onChange({ footerLayoutTweaks: { ...tweaks, [layout]: { ...own, [key]: next } } });
     };
+    /** The layout fits the vitals to the line by itself until the player sets a number. */
+    const autoPerRow = layout !== undefined && layoutTweaks(FOOTER_PRESETS[layout]).vitalsPerRow === 0;
     const offered = (key: FooterLayoutTweak) => layout !== undefined && FOOTER_PRESET_TWEAKS[layout].includes(key);
 
     const base = value.footerCustomBase ?? "stock";
@@ -138,7 +140,7 @@ export default function FooterLayoutSettings({ value, onChange }: FooterLayoutSe
                 <RangeField id="ui-footer-chip-rows" label="Linie plakietek" value={values.chipRows} min={1} max={8} step={1} onChange={(v) => set("chipRows", v)} />
             )}
             {values && offered("vitalsPerRow") && (
-                <RangeField id="ui-footer-vitals-per-row" label="Pasków stanu w linii" value={values.vitalsPerRow} min={1} max={11} step={1} onChange={(v) => set("vitalsPerRow", v)} />
+                <RangeField id="ui-footer-vitals-per-row" label={autoPerRow ? "Pasków stanu w linii (0 = ile się zmieści)" : "Pasków stanu w linii"} value={values.vitalsPerRow} min={autoPerRow ? 0 : 1} max={11} step={1} onChange={(v) => set("vitalsPerRow", v)} />
             )}
             {values && offered("improveBar") && (
                 <CheckboxRow id="ui-footer-improve-bar" label="Postępy jako pasek pod stanem postaci" checked={values.improveBar} onChange={(v) => set("improveBar", v)} />
