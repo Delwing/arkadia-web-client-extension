@@ -60,6 +60,15 @@ Panel **Wtyczki** ma dwie zakładki: *Zainstalowane* (co masz) i *Katalog* (co m
 - **Własny plugin** — przycisk "Dodaj plugin" prowadzi do pozostałych dróg: import paczki ZIP,
   wklejenie kodu, adres URL, wygenerowanie promptu dla AI albo napisanie pluginu w edytorze
 
+### Włączanie i wyłączanie
+
+Każdy plugin na liście *Zainstalowane* ma przełącznik. Wyłączony plugin od razu przestaje działać, ale
+zostaje na liście (przygaszony, z oznaczeniem "Wyłączony") i nie wczyta się też po odświeżeniu strony.
+Ponowne włączenie wczytuje go bez odświeżania. Aktualizacja albo zmiana wersji pluginu z katalogu
+nie włącza go z powrotem; usunięcie pluginu kasuje też informację, że był wyłączony.
+
+Stary skrypt (bez API pluginów) nie umie po sobie posprzątać: po wyłączeniu odśwież stronę, żeby zniknął całkowicie.
+
 ### Co plugin może robić
 
 **Triggery:**

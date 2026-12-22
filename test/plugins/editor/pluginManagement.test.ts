@@ -1,11 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import JSZip from 'jszip';
-import { buildPluginArchive, savePlugin } from '../../../plugins/editor/pluginManagement';
+import { buildPluginArchive, deletePlugin, savePlugin } from '../../../plugins/editor/pluginManagement';
 import {
     getEditorPlugin,
     storeEditorPlugin,
     type EditorPluginData,
 } from '@client/utils/pluginEditorStorage';
+import { disablePlugin, isPluginDisabled } from '@modules/core/disabledPlugins';
 
 const PLUGIN_ID = 'editor_combat_alert';
 
@@ -114,5 +115,16 @@ describe('buildPluginArchive', () => {
         const zip = await JSZip.loadAsync(await buildPluginArchive(editorPlugin()));
 
         expect(zip.file('index.ts')).not.toBeNull();
+    });
+});
+
+describe('deletePlugin', () => {
+    it('forgets that the plugin was switched off', async () => {
+        await storeEditorPlugin(editorPlugin());
+        disablePlugin(PLUGIN_ID);
+
+        await deletePlugin(PLUGIN_ID, status);
+
+        expect(isPluginDisabled(PLUGIN_ID)).toBe(false);
     });
 });

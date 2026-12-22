@@ -35,6 +35,8 @@ export class PluginManager {
   private liveReloads: Map<string, EventSource> = new Map()
   private liveReloading: Set<string> = new Set()
   private liveReloadPending: Set<string> = new Set()
+  /** Plugins unloaded before their load settled; what is left of the load must not start them. */
+  private abandoned: WeakSet<LoadedPlugin> = new WeakSet()
 
   constructor(client: Client) {
     this.client = client
@@ -70,6 +72,9 @@ export class PluginManager {
         module = await this.loadAsModule(identifier)
       }
 
+      // Switched off or removed while its code was downloading: never start it
+      if (this.isAbandoned(plugin)) return plugin
+
       if (module && this.isPlugin(module)) {
         // It's a proper plugin with init method
         try {
@@ -84,6 +89,12 @@ export class PluginManager {
           plugin.info = info
           plugin.status = 'loaded'
           plugin.instance = module
+
+          // Unloaded while init was running: that unload could not call destroy yet
+          if (this.isAbandoned(plugin)) {
+            await this.teardown(plugin)
+            return plugin
+          }
 
           // Set the plugin name on the API instance for macro registration
           apiInstance.setPluginName(info.name)
@@ -100,8 +111,14 @@ export class PluginManager {
             }
           }
 
+          // Unloaded while its metadata was being saved: already torn down
+          if (this.isAbandoned(plugin)) return plugin
           eventBus.emit('plugin:loaded', { url: identifier, info })
         } catch (error) {
+          if (this.isAbandoned(plugin)) {
+            await this.teardown(plugin)
+            return plugin
+          }
           const errorMsg = error instanceof Error ? error.message : String(error)
           plugin.status = 'error'
           plugin.error = `Init failed: ${errorMsg}`
@@ -115,6 +132,7 @@ export class PluginManager {
         console.log(`[PluginManager] Module loaded as legacy script: ${identifier}`)
       }
     } catch (_error) {
+      if (this.isAbandoned(plugin)) return plugin
       // Failed to load as module, try legacy script injection (only for URLs, not stored plugins)
       if (!isStoredPluginId(identifier)) {
         console.log(`[PluginManager] Failed to load as module, trying legacy script injection: ${identifier}`)
@@ -122,8 +140,13 @@ export class PluginManager {
         try {
           await this.loadAsLegacyScript(identifier, plugin)
           plugin.status = 'legacy'
+          if (this.isAbandoned(plugin)) {
+            await this.teardown(plugin)
+            return plugin
+          }
           console.log(`[PluginManager] Legacy script loaded: ${identifier}`)
         } catch (scriptError) {
+          if (this.isAbandoned(plugin)) return plugin
           const errorMsg = scriptError instanceof Error ? scriptError.message : String(scriptError)
           plugin.status = 'error'
           plugin.error = `Failed to load: ${errorMsg}`
@@ -145,7 +168,6 @@ export class PluginManager {
       }
     }
 
-    this.plugins.set(identifier, plugin)
     // Watched even when init failed: the fix arrives as the next rebuild.
     this.watchDevServer(identifier)
     return plugin
@@ -165,6 +187,22 @@ export class PluginManager {
       this.liveReloads.get(url)?.close()
       this.liveReloads.delete(url)
     }
+
+    this.abandoned.add(plugin)
+    await this.teardown(plugin)
+
+    this.plugins.delete(url)
+    eventBus.emit('plugin:destroyed', { url })
+  }
+
+  /** Whether this load was cut short: the plugin was unloaded before it settled. */
+  private isAbandoned(plugin: LoadedPlugin): boolean {
+    return this.abandoned.has(plugin)
+  }
+
+  /** Undo everything a plugin set up: its own destroy, its API registrations, its script tag. */
+  private async teardown(plugin: LoadedPlugin): Promise<void> {
+    const url = plugin.url
 
     // Call destroy if available
     if (plugin.instance?.destroy) {
@@ -189,9 +227,6 @@ export class PluginManager {
     if (plugin.scriptHandle !== undefined) {
       getHostPort().removeScript(plugin.scriptHandle)
     }
-
-    this.plugins.delete(url)
-    eventBus.emit('plugin:destroyed', { url })
   }
 
   /**

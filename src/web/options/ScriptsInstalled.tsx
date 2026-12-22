@@ -23,6 +23,7 @@ const STATUS: Record<InstalledPlugin["status"], { mark: CardStatus; title: strin
     error: { mark: "error", title: "Błąd wczytywania" },
     legacy: { mark: "warning", title: "Stary skrypt (bez API pluginów)" },
     unknown: { mark: "warning", title: "Jeszcze nie wczytany" },
+    disabled: { mark: "off", title: "Wyłączony" },
 };
 
 /**
@@ -61,12 +62,29 @@ function CardAction({
     );
 }
 
+/** Switches a plugin on or off; an off one stays on the list but is not loaded. */
+function PluginSwitch({ on, onChange }: { on: boolean; onChange: (on: boolean) => void }) {
+    return (
+        <Button
+            size="sm"
+            variant="ghost"
+            className={`plugin-action plugin-switch${on ? " is-on" : ""}`}
+            title={on ? "Wyłącz" : "Włącz"}
+            onClick={() => onChange(!on)}
+        >
+            <span className="popup-switch" />
+            <span className="plugin-action__label">{on ? "Włączony" : "Wyłączony"}</span>
+        </Button>
+    );
+}
+
 export interface ScriptsInstalledProps {
     plugins: InstalledPlugin[];
     search: string;
     catalogError: string | null;
     onUpdate: (slug: string, version: string) => void;
     onRemove: (id: string) => void;
+    onToggle: (id: string, enabled: boolean) => void;
     onReload: (id: string) => void;
     onBrowseCatalog: () => void;
 }
@@ -77,6 +95,7 @@ function ScriptsInstalled({
     catalogError,
     onUpdate,
     onRemove,
+    onToggle,
     onReload,
     onBrowseCatalog,
 }: ScriptsInstalledProps) {
@@ -181,7 +200,12 @@ function ScriptsInstalled({
                                 version={plugin.version}
                                 status={status.mark}
                                 statusTitle={status.title}
-                                badges={<SourceChip source={plugin.source} />}
+                                badges={
+                                    <>
+                                        <SourceChip source={plugin.source} />
+                                        {plugin.status === "disabled" && <span className="plugin-chip">Wyłączony</span>}
+                                    </>
+                                }
                                 description={plugin.description}
                                 detail={plugin.detail}
                                 meta={plugin.author ? [plugin.author] : []}
@@ -207,7 +231,11 @@ function ScriptsInstalled({
                                 }
                                 actions={
                                     <>
-                                        {plugin.status !== "loading" && plugin.status !== "unknown" && (
+                                        <PluginSwitch
+                                            on={plugin.status !== "disabled"}
+                                            onChange={(on) => onToggle(plugin.id, on)}
+                                        />
+                                        {!["loading", "unknown", "disabled"].includes(plugin.status) && (
                                             <CardAction
                                                 icon={<RotateCw size={15} />}
                                                 label="Przeładuj"
