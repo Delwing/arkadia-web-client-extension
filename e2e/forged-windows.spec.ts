@@ -166,6 +166,62 @@ test.describe('Split pane hides the scrollback under it', () => {
     });
 });
 
+/** The title bar hides what is under the window; the panel and its content do not. */
+async function expectOnlyHeaderOpaque(panel: Locator): Promise<void> {
+    await expectOpaque(panel.locator('.managed-panel__header'));
+    const backgrounds = await panel.evaluate(el =>
+        [el, el.querySelector('.managed-panel__content')!].map(e => {
+            const style = getComputedStyle(e);
+            return {color: style.backgroundColor, image: style.backgroundImage};
+        }));
+    for (const {color, image} of backgrounds) {
+        expect(color).toMatch(/^rgba\(/);
+        expect(image).toBe('none');
+    }
+}
+
+test.describe('Title bar of a translucent Forge window is opaque', () => {
+    test('floating, one row and stacked', async ({page}) => {
+        await boot(page, 'forged');
+        const panel = await openWindow(page, '/chatw', 'chat-popup');
+        const header = panel.locator('.managed-panel__header');
+        await makeTranslucent(page, panel);
+
+        await resizeTo(page, panel, 900);
+        await expect(header).not.toHaveClass(/managed-panel__header--stacked/);
+        await expectOnlyHeaderOpaque(panel);
+
+        await resizeTo(page, panel, 220);
+        await expect(header).toHaveClass(/managed-panel__header--stacked/);
+        await expectOnlyHeaderOpaque(panel);
+    });
+
+    test('docked and tabbed', async ({page}) => {
+        const record = (id: string, extra: object) => ({
+            id, title: id, visible: true, x: 0, y: 0, width: 300, height: 300, zIndex: 1, dockOrder: 0, dockFlex: 1, ...extra,
+        });
+        const tabs = {docked: 'left', dockGroup: 'tabs'};
+        const windows = {
+            'popup:herb': record('popup:herb', {docked: 'right'}),
+            'popup:zabici2': record('popup:zabici2', {...tabs, tabOrder: 0, isActiveTab: true}),
+            'popup:poczta': record('popup:poczta', {...tabs, tabOrder: 1, isActiveTab: false}),
+        };
+        await boot(page, 'forged', {
+            enabled: true,
+            enabledPanels: {objectList: false},
+            windows,
+            dockExtents: {left: 400, right: 400},
+            popupPanels: Object.fromEntries(Object.keys(windows).map(id =>
+                [id, {settings: {'window.background': '#20304080'}}])),
+            builtInPanels: {},
+        });
+        for (const panel of [page.locator('.docked-panel[class*="docked-panel--popup:herb"]'), page.locator('.tab-group-panel')]) {
+            await expect(panel).toBeVisible();
+            await expectOnlyHeaderOpaque(panel);
+        }
+    });
+});
+
 test.describe('Forge window headers hold their buttons at any width', () => {
     for (const [title, command, className] of [
         ['Zioła', '/ziola', 'herb-window'],
