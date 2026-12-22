@@ -59,45 +59,26 @@ export function parseComparisonStats(descriptions: string): Partial<ComparisonSt
 
     const parsedStats: Partial<ComparisonStats> = {};
 
-    // Process each description part
+    // Match a known level before assigning it to a stat. Unrecognized descriptions
+    // must not be reported as equal.
     for (const desc of parts) {
-        let matchedStat: keyof ComparisonStats | null = null;
-        let val = 0;
+        const match = sortedLevelEntries.find(([levelDesc]) => desc.includes(levelDesc));
+        if (!match) continue;
 
-        // Check for strength-related descriptions
-        if (desc.includes("siln")) {
+        const [levelDesc, levelVal] = match;
+        let matchedStat: keyof ComparisonStats;
+        if (/siln|slabsz/.test(levelDesc)) {
             matchedStat = "sil";
-            for (const [levelDesc, levelVal] of sortedLevelEntries) {
-                if (levelDesc.includes("siln") && desc.includes(levelDesc)) {
-                    val = -levelVal; // Negative because "jestes X" means you are stronger
-                    break;
-                }
-            }
-        }
-        // Check for dexterity-related descriptions
-        else if (desc.includes("zreczn")) {
+        } else if (levelDesc.includes("zreczn")) {
             matchedStat = "zre";
-            for (const [levelDesc, levelVal] of sortedLevelEntries) {
-                if (levelDesc.includes("zreczn") && desc.includes(levelDesc)) {
-                    val = -levelVal;
-                    break;
-                }
-            }
-        }
-        // Check for constitution-related descriptions (zbudowany)
-        else if (desc.includes("zbudowan")) {
+        } else if (levelDesc.includes("zbudowan")) {
             matchedStat = "wyt";
-            for (const [levelDesc, levelVal] of sortedLevelEntries) {
-                if (levelDesc.includes("zbudowan") && desc.includes(levelDesc)) {
-                    val = -levelVal;
-                    break;
-                }
-            }
+        } else {
+            continue;
         }
 
-        if (matchedStat) {
-            parsedStats[matchedStat] = val;
-        }
+        // Negative because "jestes X" means you are stronger.
+        parsedStats[matchedStat] = levelVal === 0 ? 0 : -levelVal;
     }
 
     return parsedStats;
