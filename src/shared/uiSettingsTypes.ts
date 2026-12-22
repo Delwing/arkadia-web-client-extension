@@ -29,6 +29,8 @@ export interface FooterComponentConfig {
     id: string;
     visible: boolean;
     order: number;
+    /** Keeps the chip in its place, dimmed, while it has nothing to show. Hidden (`visible: false`) wins. */
+    alwaysVisible?: boolean;
 }
 
 /** A button the player put next to the command line (see footerButtonRegistry). */

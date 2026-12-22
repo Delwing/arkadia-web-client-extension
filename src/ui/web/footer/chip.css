@@ -102,3 +102,9 @@
   opacity: 0.6;
   font-variant-numeric: tabular-nums;
 }
+
+/* A chip kept in the footer with nothing to show ("zawsze" in the settings). The
+   id outranks the themes' own `#footer-layout .chip` opacity. */
+#footer-layout .chip.chip--idle {
+  opacity: 0.5;
+}

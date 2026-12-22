@@ -20,14 +20,16 @@ import { CSS } from "@dnd-kit/utilities";
 import { getAllFooterItems, subscribeFooterItems } from "@modules/core/footerRegistry";
 import { domId, merge, toConfig, type FooterRow } from "./footerComponentRows";
 import type { FooterComponentConfig } from "../defaultUiSettings";
+import { IDLE_CHIPS } from "@web-ui/footer/chipNames.ts";
 
 
 interface SortableItemProps {
     item: FooterRow;
     onToggle: (id: string) => void;
+    onToggleAlways: (id: string) => void;
 }
 
-function SortableItem({ item, onToggle }: SortableItemProps) {
+function SortableItem({ item, onToggle, onToggleAlways }: SortableItemProps) {
     const {
         attributes,
         listeners,
@@ -59,6 +61,16 @@ function SortableItem({ item, onToggle }: SortableItemProps) {
                 {item.label}
             </label>
             {item.fromPlugin && <span className="settings-sort-item__badge">plugin</span>}
+            {IDLE_CHIPS.has(item.id) && (
+                <Check
+                    id={`fc-always-${domId(item.id)}`}
+                    label="zawsze"
+                    title="Zawsze widoczny"
+                    checked={item.alwaysVisible === true}
+                    disabled={!item.visible}
+                    onChange={() => onToggleAlways(item.id)}
+                />
+            )}
         </div>
     );
 }
@@ -107,12 +119,16 @@ function FooterComponentSettings({ components, onChange }: FooterComponentSettin
         commit(items.map(c => c.id === id ? { ...c, visible: !c.visible } : c));
     };
 
+    const toggleAlwaysVisible = (id: string) => {
+        commit(items.map(c => c.id === id ? { ...c, alwaysVisible: !c.alwaysVisible || undefined } : c));
+    };
+
     return (
         <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
             <SortableContext items={items.map(c => domId(c.id))} strategy={verticalListSortingStrategy}>
                 <div className="settings-sort-list">
                     {items.map(item => (
-                        <SortableItem key={item.id} item={item} onToggle={toggleVisibility} />
+                        <SortableItem key={item.id} item={item} onToggle={toggleVisibility} onToggleAlways={toggleAlwaysVisible} />
                     ))}
                 </div>
             </SortableContext>

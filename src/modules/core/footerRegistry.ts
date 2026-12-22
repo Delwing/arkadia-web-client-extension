@@ -36,8 +36,13 @@ export interface FooterItem {
   label?: string;
   /** Left out until the config switches it on (a diagnostic chip nobody asked for). */
   hiddenByDefault?: boolean;
-  /** React content (built-in chips). Mutually exclusive with `node`. */
-  render?: () => ReactNode;
+  /** Set from the config: stay in the footer, dimmed, while there is nothing to show. */
+  alwaysVisible?: boolean;
+  /**
+   * React content (built-in chips), given the item's `alwaysVisible`.
+   * Mutually exclusive with `node`.
+   */
+  render?: (alwaysVisible?: boolean) => ReactNode;
   /** Raw DOM content the host adopts (plugin components). */
   node?: HTMLElement;
 }
@@ -63,16 +68,23 @@ const listeners = new Set<() => void>();
 let snapshot: FooterItem[] = [];
 let allSnapshot: FooterItem[] = [];
 
+interface ItemConfig {
+  visible: boolean;
+  order: number;
+  alwaysVisible: boolean;
+}
+
 /** The user's per-id footer config from uiSettings: visibility + order. */
-function readConfig(): Map<string, { visible: boolean; order: number }> {
+function readConfig(): Map<string, ItemConfig> {
   const settings = globalStorage.get("uiSettings") as
-    | { footerComponents?: Array<{ id: string; visible?: boolean; order?: number }> }
+    | { footerComponents?: Array<{ id: string; visible?: boolean; order?: number; alwaysVisible?: boolean }> }
     | null;
   const list = Array.isArray(settings?.footerComponents) ? settings!.footerComponents! : [];
-  const map = new Map<string, { visible: boolean; order: number }>();
+  const map = new Map<string, ItemConfig>();
   list.forEach((c, i) => map.set(c.id, {
     visible: c.visible !== false,
     order: typeof c.order === "number" ? c.order : i,
+    alwaysVisible: c.alwaysVisible === true,
   }));
   return map;
 }
@@ -84,7 +96,7 @@ function recompute(): void {
   const visible: FooterItem[] = [];
   for (const item of items.values()) {
     const cfg = config.get(item.id);
-    const placed = cfg ? { ...item, order: CONFIG_ORDER_BASE + cfg.order } : item;
+    const placed = cfg ? { ...item, order: CONFIG_ORDER_BASE + cfg.order, alwaysVisible: cfg.alwaysVisible } : item;
     all.push(placed);
     if (cfg ? !cfg.visible : item.hiddenByDefault) continue; // switched off, or never switched on
     visible.push(placed);

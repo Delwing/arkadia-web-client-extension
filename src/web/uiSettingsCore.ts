@@ -112,6 +112,7 @@ export function validateFooterComponents(parsed: unknown): FooterComponentConfig
                 id,
                 visible: typeof (item as any).visible === 'boolean' ? (item as any).visible : true,
                 order: typeof (item as any).order === 'number' ? (item as any).order : result.length,
+                ...((item as any).alwaysVisible === true ? { alwaysVisible: true } : {}),
             });
         }
     }
