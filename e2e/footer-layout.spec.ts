@@ -216,4 +216,56 @@ test.describe('Footer layout', () => {
         await expect(page.locator('#footer-chips.status-chips')).toBeAttached();
         await expect(page.locator('.footer-compass')).toHaveCount(0);
     });
+
+    for (const colorTheme of ['default', 'forged']) for (const footerMode of [1, 2]) {
+        test(`text bars never overlap in the Mudlet layout: ${colorTheme}, mode ${footerMode}`, async ({page}) => {
+            await page.addInitScript((patch) => {
+                const raw = localStorage.getItem('uiSettings');
+                const settings = raw ? JSON.parse(raw) : {};
+                localStorage.setItem('uiSettings', JSON.stringify({...settings, ...patch}));
+            }, {colorTheme, footerMode, footerLayout: 'arkadia'});
+            await page.setViewportSize({width: 1600, height: 800});
+            await page.goto('/');
+            await waitForCommandInput(page);
+            await ensureGameSocket(page);
+            await enterRoom(page);
+            await pushGmcp(page, 'char.state', {
+                hp: 2, fatigue: 5, stuffed: 1, encumbrance: 6, soaked: 2, mana: 5, improve: 7, form: 2, intox: 4, headache: 1, panic: 1,
+            });
+            const vitals = page.locator('#char-state-vitals .vital');
+            await expect(vitals).toHaveCount(11);
+
+            /** Pairs that overlap among the vitals' texts and what is beside them, and the vitals on the first line. */
+            const measure = () => page.evaluate(() => {
+                const inked = (el: Element) => {
+                    // An exit cuts its own name short; the rest is the text itself, which may run out of its box.
+                    if (el.matches('.footer-compass__exit')) return {name: el.textContent ?? '', box: el.getBoundingClientRect()};
+                    const range = document.createRange();
+                    range.selectNodeContents(el);
+                    return {name: el.textContent ?? '', box: range.getBoundingClientRect()};
+                };
+                const all = [...document.querySelectorAll(
+                    '#char-state .vital__label, #char-state .vital__text, .footer-compass__exit, #footer-chips .status-slot:not(:empty)',
+                )].map(inked);
+                const overlaps: string[] = [];
+                all.forEach((a, i) => all.slice(i + 1).forEach((b) => {
+                    const x = Math.min(a.box.right, b.box.right) - Math.max(a.box.left, b.box.left);
+                    const y = Math.min(a.box.bottom, b.box.bottom) - Math.max(a.box.top, b.box.top);
+                    // Line boxes may brush against the line above; a real overlap covers the text.
+                    if (x > 0.5 && y > 4) overlaps.push(`${a.name} / ${b.name}`);
+                }));
+                const tops = [...document.querySelectorAll('#char-state .vital')].map((el) => Math.round(el.getBoundingClientRect().top));
+                return {overlaps, firstLine: tops.filter((top) => top === tops[0]).length};
+            });
+
+            // The set number where it fits, fewer where it does not, and back.
+            await expect.poll(measure).toEqual({overlaps: [], firstLine: 4});
+            await page.setViewportSize({width: 820, height: 800});
+            await expect.poll(measure).toEqual({overlaps: [], firstLine: 2});
+            await page.setViewportSize({width: 1280, height: 800});
+            await expect.poll(measure).toMatchObject({overlaps: []});
+            await page.setViewportSize({width: 1600, height: 800});
+            await expect.poll(measure).toEqual({overlaps: [], firstLine: 4});
+        });
+    }
 });
