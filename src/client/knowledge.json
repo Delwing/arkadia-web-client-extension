@@ -898,10 +898,10 @@
   {
     "Rodzaj": "Wiedza o Chaosie i jego tworach",
     "Wiedza": "Widziales spaczone wizje odbijane w posadzce w jednej z komnat zamku Drachenfels",
-    "id": 27145,
+    "id": 27028,
     "Domena": "Imperium",
     "lokalizacja": "Zamek Drachenfels",
-    "note": "Czarny pulsujacy krysztal \"ob krysztal\" krysztal zmienia lokalizacje w zamku i ma ich kilka.cuchnacy niski golem \"ob golema\" oraz \"przejrzyj sie w posadzce\""
+    "note": "W magazynie jest posadzka w ktorej mozemy sie przejrzec i zobaczyc iluzje \"przejrzyj sie w posadzce\" ( do ustalenia czy lokacja jest stala czy sie zmienia)"
   },
   {
     "Rodzaj": "Wiedza o Chaosie i jego tworach",
@@ -2525,7 +2525,7 @@
     "id": 1163,
     "Domena": "Ishtar",
     "lokalizacja": "Wyzima",
-    "note": "Musisz udac sie w palacowego maga ksiecia pod wyzima.Idz do maga zapytaj \"o specyfiki\" zaplac 20 zk, przeloguj i powtorz.Zbierz ze 3-4 lancuchy(relog wymagany by kupic kolejny). Pod murami SW od miasta jest rezydencja gdzie strzyga przebywa(na polnocy jest przejscie ktore omija straz \"wyrwij deske\"). Sprawdz kiedy jest swit, musisz ja spetac przed switem i utrzymac do 3h po swicie. \"zarzuc lancuch na strzyge\" jak sie zerwie zarzuc kolejny. Musisz byc na dziedzincu przy bramie a nie przypadkiem w samej rezydencji.(id:1163). Jak znajdziesz ja to cie zaatakuje i bedzie cie gonic wiec wyprowadzenie jej nie jest problemem. Laczy sie z wpisem 437 przeczytaj go takze."
+    "note": "Musisz udac sie w palacowego maga ksiecia pod wyzima.Idz do maga zapytaj \"o specyfiki\" zaplac 20 zk, przeloguj i powtorz.Zbierz ze 3-4 lancuchy(relog wymagany by kupic kolejny). Pod murami SW od miasta jest rezydencja gdzie strzyga przebywa(na polnocy jest przejscie ktore omija straz \"wyrwij deske\"). Sprawdz kiedy jest swit, musisz ja spetac przed switem i utrzymac do 3h po swicie. \"zarzuc lancuch na strzyge\" jak sie zerwie zarzuc kolejny. Musisz byc na dziedzincu przy bramie a nie przypadkiem w samej rezydencji.(id:1163). Jak znajdziesz ja to cie zaatakuje i bedzie cie gonic wiec wyprowadzenie jej nie jest problemem. Laczy sie z wpisem 440 przeczytaj go takze."
   },
   {
     "Rodzaj": "Wiedza o magii i jej tworach",
@@ -3493,7 +3493,7 @@
     "id": 25494,
     "Domena": "Ishtar",
     "lokalizacja": "Wyzima",
-    "note": "Udajesz sie do palacu pod Wyzima do maga(id 1180) \"zapytaj o specyfik\" \"zaplac czlowiekowi\" (20zk) procz lancuchow dostaniesz tez pergamin.Idziesz do sarkofagu strzygi w rezydencji (SW od Wyzimy) w NOCY gdy strzyga jest poza nim. \"zasun wieko\" \"Przerysuj wzor z pergaminu na wieko\" Moze ci sie udac za 1x a mozesz potrzebowac wiecej prob, dlatego warto pare kupic od razu od maga ( musisz relogowac po kazdym kupnie).Przy relogu odkladasz pergamin na glebe wiec podnies po zalogowaniu. Laczy sie z wiedza 317 zapoznaj sie i z nia."
+    "note": "Udajesz sie do palacu pod Wyzima do maga(id 1180) \"zapytaj o specyfik\" \"zaplac czlowiekowi\" (20zk) procz lancuchow dostaniesz tez pergamin.Idziesz do sarkofagu strzygi w rezydencji (SW od Wyzimy) w NOCY gdy strzyga jest poza nim. \"zasun wieko\" \"Przerysuj wzor z pergaminu na wieko\" Moze ci sie udac za 1x a mozesz potrzebowac wiecej prob, dlatego warto pare kupic od razu od maga ( musisz relogowac po kazdym kupnie).Przy relogu odkladasz pergamin na glebe wiec podnies po zalogowaniu. Laczy sie z wiedza 319 zapoznaj sie i z nia."
   },
   {
     "Rodzaj": "Wiedza o magii i jej tworach",
@@ -3531,9 +3531,9 @@
     "Rodzaj": "Wiedza o magii i jej tworach",
     "Wiedza": "Doswiadczyles efektow czaru ochrony przed magia",
     "id": null,
-    "Domena": "?",
-    "lokalizacja": "?",
-    "note": ""
+    "Domena": "Ishtar/Imperium",
+    "lokalizacja": "Wszedzie",
+    "note": "Czar rzucany ze zwoju przez gracza. Wystarczy obejrzec postac na ktora zostal rzucony."
   },
   {
     "Rodzaj": "Wiedza o magii i jej tworach",
@@ -3542,6 +3542,22 @@
     "Domena": "Ishtar/Imperium",
     "lokalizacja": "Wszedzie",
     "note": "Czar rzucany ze zwoju przez gracza."
+  },
+  {
+    "Rodzaj": "Wiedza o magii i jej tworach",
+    "Wiedza": "Dowiedziales sie o Arharath, czarodziejce Druchii chronionej blogoslawienstwem Krwaworekiego Khaina",
+    "id": 4902,
+    "Domena": "Imperium",
+    "lokalizacja": "Bretonia - poludniowy trakt z Quenelles w strone Kreutzhofen",
+    "note": "Na trakcie ukrywa sie ale go widac Okrwawiony powazny elf jak go spotkasz na trakcie \"zapytaj elfa o czarodziejke\""
+  },
+  {
+    "Rodzaj": "Wiedza o magii i jej tworach",
+    "Wiedza": "Doswiadczyles efektow czaru ochrony przed niemagicznymi broniami",
+    "id": null,
+    "Domena": "Ishtar/Imperium",
+    "lokalizacja": "Czar ze zwoju ktory daje wiedze.",
+    "note": ""
   },
   {
     "Rodzaj": "Wiedza o nieumarlych",
@@ -7262,6 +7278,14 @@
     "Domena": "Imperium",
     "lokalizacja": "Geheimnisnacht - Event - Trakty Imperium",
     "note": "Na traktach podczas swieta spotkasz  patrol skavenski z /Dziwaczna skavenska machina na platformie./ \"ob skaveny\" \"ob machine\". Z wladczego opancerzonego skavena wez zniszczona Ornamentowa Zielonkawa Zbroje Plytowa i \"ob zbroje\""
+  },
+  {
+    "Rodzaj": "Wiedza o szczuroludziach",
+    "Wiedza": "Dowiedziales sie o zlupieniu Nuln przez skavenow",
+    "id": 7314,
+    "Domena": "Imperium",
+    "lokalizacja": "Nuln - Miasto",
+    "note": "Po miescie chodzi 2 Npce:Dandysowaty rozmowny mezczyzna (Vicerk GP) Mlody barylkowaty mezczyzna (Lucjan GP). Trzeba postac z nimi i jak wchodzisz i wychodzisz z lokacji z nimi losuja sie im rozne rozmowy ktore prowadza miedzy soba. Wystarczy stac i sluchac i miec troche szczescia by ta nas interesujaca ktora daje wiedze wskoczyla."
   },
   {
     "Rodzaj": "Wiedza o wampirach",
