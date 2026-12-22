@@ -176,6 +176,7 @@ async function main() {
     }
     const wiedzaJson = await wiedzaResponse.json();
     const canonicalPath = path.join(rootDir, "data", "wiedza-canonical.json");
+    fs.mkdirSync(path.dirname(canonicalPath), { recursive: true });
     fs.writeFileSync(canonicalPath, JSON.stringify(wiedzaJson, null, 2) + "\n");
     console.log(`Canonical knowledge written to data/wiedza-canonical.json`);
 
