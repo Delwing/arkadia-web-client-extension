@@ -15,6 +15,7 @@ import {
   getPluginScript,
   getAllStoredPlugins,
 } from '@client/utils/pluginStorage.ts'
+import { enablePlugin } from '@modules/core/disabledPlugins.ts'
 import type { StatusType } from './types'
 import { cloneFiles } from './savedBaseline'
 import JSZip from 'jszip'
@@ -220,6 +221,9 @@ export async function deletePlugin(
 
   // Remove from localStorage list
   removeFromLocalStorageList(pluginId)
+
+  // Forget that it was switched off
+  enablePlugin(pluginId)
 
   // Trigger storage event
   localStorage.setItem('stored_scripts_updated', Date.now().toString())

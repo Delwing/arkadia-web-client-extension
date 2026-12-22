@@ -79,7 +79,7 @@ Synchronizowane są zawsze wszystkie poniższe kategorie - nie trzeba (i nie da 
 | **Czasy transportu** | Najkrótsze i najdłuższe czasy przejazdów |
 | **Dostawy** | Historia dostarczonych paczek |
 
-Kopia zapasowa (plik lub Google Drive, w **Ustawienia > Kopia zapasowa**) zawiera zawsze wszystkie te dane, a dodatkowo nagrania sesji i zainstalowane skrypty. Przywrócenie kopii (po potwierdzeniu) zastępuje ustawienia na wszystkich Twoich urządzeniach; dane postępów (wiedza, licznik zabitych, odwiedzone lokacje itp.) są łączone, a nie zastępowane.
+Kopia zapasowa (plik lub Google Drive, w **Ustawienia > Kopia zapasowa**) zawiera zawsze wszystkie te dane, a dodatkowo nagrania sesji i listę zainstalowanych wtyczek (razem z tym, które są wyłączone). Przywrócenie kopii (po potwierdzeniu) zastępuje ustawienia na wszystkich Twoich urządzeniach; dane postępów (wiedza, licznik zabitych, odwiedzone lokacje itp.) są łączone, a nie zastępowane.
 
 ### Kategorie powiązane z urządzeniem
 

@@ -44,6 +44,7 @@ function Scripts() {
         updateFromRegistry,
         uninstallFromRegistry,
         remove,
+        setEnabled,
         reload,
         reloadStored,
     } = useInstalledPlugins();
@@ -186,6 +187,7 @@ function Scripts() {
                         catalogError={catalogError}
                         onUpdate={updateFromRegistry}
                         onRemove={remove}
+                        onToggle={setEnabled}
                         onReload={reload}
                         onBrowseCatalog={openCatalog}
                     />

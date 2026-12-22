@@ -96,7 +96,7 @@ describe('CATEGORY_REGISTRY', () => {
     });
 
     it('resolves definitions of backup-only categories', () => {
-        expect(getCategoryDefinition('scripts').globalKeys).toEqual(['scripts', 'stored_scripts']);
+        expect(getCategoryDefinition('scripts').globalKeys).toEqual(['scripts', 'stored_scripts', 'disabled_scripts']);
         expect(getCategoryDefinition('recordings').customSync).toBe(true);
         expect(getCategoryDefinition('triggers')).toBe(CATEGORY_REGISTRY.triggers);
     });

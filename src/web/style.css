@@ -4492,6 +4492,15 @@ select.popup-input.popup-input--control.is-warning {
   flex: 0 0 auto;
 }
 
+.plugin-card__status--off {
+  color: var(--popup-text-dim);
+}
+
+/* Switched off: readable, but clearly set back from the plugins that run. */
+.plugin-card--off .plugin-card__body {
+  opacity: 0.6;
+}
+
 .plugin-card__status--ok {
   color: var(--popup-success);
 }
@@ -4699,6 +4708,10 @@ select.popup-input.popup-input--control.is-warning {
 .popup-btn.popup-btn--control.plugin-action:not(.plugin-action--labelled) {
   width: var(--ui-ctrl-sm, 28px);
   padding: 0;
+}
+.popup-btn.popup-btn--control.plugin-action.plugin-switch {
+  width: auto;
+  padding: 0 6px;
 }
 .plugin-push-end {
   margin-left: auto;

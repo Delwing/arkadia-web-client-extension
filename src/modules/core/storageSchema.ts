@@ -97,6 +97,8 @@ export interface GlobalStorageSchema {
     desktopButtonSettings: DesktopButtonsSettings;
     scripts: string[];
     stored_scripts: string[];
+    /** Installed plugins that are switched off. See @modules/core/disabledPlugins. */
+    disabled_scripts: Record<string, { name?: string; version?: string; author?: string; description?: string }>;
     loggingEnabled: boolean;
     logFileSaveEnabled: boolean;
     keymaps: KeymapStore;
@@ -238,6 +240,7 @@ export const globalStorageKeys = [
     'desktopButtonSettings',
     'scripts',
     'stored_scripts',
+    'disabled_scripts',
     'loggingEnabled',
     'logFileSaveEnabled',
     'keymaps',

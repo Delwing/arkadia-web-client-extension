@@ -82,7 +82,7 @@ export const CATEGORY_REGISTRY = {
  * (session recordings) or planned for their own API later (plugin scripts).
  */
 export const BACKUP_ONLY_REGISTRY = {
-    scripts: { name: 'Skrypty', scope: 'shared', speed: 'hot', globalKeys: ['scripts', 'stored_scripts'] },
+    scripts: { name: 'Skrypty', scope: 'shared', speed: 'hot', globalKeys: ['scripts', 'stored_scripts', 'disabled_scripts'] },
     recordings: { name: 'Nagrania', scope: 'shared', speed: 'cold', customSync: true },
 } as const satisfies Record<string, CategoryDefinition>;
 

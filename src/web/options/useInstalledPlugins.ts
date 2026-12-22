@@ -1,5 +1,14 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { globalStorage } from "@modules/core/storage";
+import {
+    DISABLED_SCRIPTS_KEY,
+    disabledPluginKey,
+    disablePlugin,
+    enablePlugin,
+    getDisabledPlugins,
+    isPluginDisabled,
+    type DisabledPlugins,
+} from "@modules/core/disabledPlugins";
 import { getPluginManager } from "@client/main";
 import type { PluginInfo, PluginStatus } from "@shared/types/Plugin";
 import {
@@ -35,7 +44,8 @@ export interface InstalledPlugin {
     version?: string;
     author?: string;
     description?: string;
-    status: PluginStatus | "unknown";
+    /** "disabled": switched off by the player, so it is not loaded at all. */
+    status: PluginStatus | "unknown" | "disabled";
     error?: string;
     /** Catalogue slug and the pinned version, for `source === "registry"`. */
     slug?: string;
@@ -89,6 +99,7 @@ export function useInstalledPlugins() {
     const [urls, setUrls] = useState<string[]>([]);
     const [storedIds, setStoredIds] = useState<string[]>([]);
     const [storedMeta, setStoredMeta] = useState<Map<string, StoredMeta>>(new Map());
+    const [disabled, setDisabled] = useState<DisabledPlugins>(getDisabledPlugins);
     const [loaded, setLoaded] = useState<Map<string, RuntimeState>>(new Map());
     const [catalog, setCatalog] = useState<Map<string, RegistryPluginSummary>>(new Map());
     const [catalogError, setCatalogError] = useState<string | null>(null);
@@ -147,16 +158,22 @@ export function useInstalledPlugins() {
         };
     }, [refreshLoaded, refreshStored]);
 
+    useEffect(() => globalStorage.onChange(DISABLED_SCRIPTS_KEY, () => setDisabled(getDisabledPlugins())), []);
+
     // The PluginManager emits only for the `loaded` and `error` outcomes: a URL
     // that turns out to be a plain old script settles as `legacy` in silence, and
     // without this would sit under a spinner for the rest of the session. Poll
-    // while anything is still in flight, and stop the moment everything settled.
+    // while anything is still in flight (or was just switched on and is about to
+    // be), and stop the moment everything settled.
     useEffect(() => {
-        const pending = !managerReady || [...loaded.values()].some((runtime) => runtime.status === "loading");
+        const pending =
+            !managerReady ||
+            [...loaded.values()].some((runtime) => runtime.status === "loading") ||
+            [...urls, ...storedIds].some((id) => !loaded.has(id) && !isPluginDisabled(id, disabled));
         if (!pending) return;
         const timer = setInterval(refreshLoaded, 400);
         return () => clearInterval(timer);
-    }, [loaded, managerReady, refreshLoaded]);
+    }, [loaded, urls, storedIds, disabled, managerReady, refreshLoaded]);
 
     const saveUrls = useCallback((next: string[]) => {
         setUrls(next);
@@ -201,7 +218,10 @@ export function useInstalledPlugins() {
 
     const plugins = useMemo<InstalledPlugin[]>(() => {
         const fromUrls = urls.map((url) => {
-            const runtime = loaded.get(url);
+            const off = isPluginDisabled(url, disabled);
+            const runtime = off ? undefined : loaded.get(url);
+            // An off plugin cannot say what it is; this is what it said last time.
+            const info = off ? disabled[disabledPluginKey(url)] : runtime?.info;
             const registry = parseRegistryBundleUrl(url);
             const summary = registry ? catalog.get(registry.slug) : undefined;
             const update =
@@ -218,11 +238,13 @@ export function useInstalledPlugins() {
             return {
                 id: url,
                 source: registry ? ("registry" as const) : ("url" as const),
-                name: runtime?.info?.name ?? summary?.displayName ?? registry?.slug ?? url,
-                version: runtime?.info?.version ?? registryVersion,
-                author: runtime?.info?.author ?? (summary?.owner ? `@${summary.owner.handle}` : undefined),
-                description: runtime?.info?.description ?? summary?.description,
-                status: runtime?.status ?? "unknown",
+                name: info?.name ?? summary?.displayName ?? registry?.slug ?? url,
+                // An update of an off plugin leaves the remembered version behind,
+                // so there the version in the URL goes first.
+                version: off ? (registryVersion ?? info?.version) : (info?.version ?? registryVersion),
+                author: info?.author ?? (summary?.owner ? `@${summary.owner.handle}` : undefined),
+                description: info?.description ?? summary?.description,
+                status: off ? "disabled" : (runtime?.status ?? "unknown"),
                 error: runtime?.error,
                 slug: registry?.slug,
                 installedVersion: registry?.version,
@@ -232,7 +254,8 @@ export function useInstalledPlugins() {
         });
 
         const fromStorage = storedIds.map((id) => {
-            const runtime = loaded.get(id);
+            const off = isPluginDisabled(id, disabled);
+            const runtime = off ? undefined : loaded.get(id);
             const meta = storedMeta.get(id);
             return {
                 id,
@@ -241,23 +264,31 @@ export function useInstalledPlugins() {
                 version: runtime?.info?.version ?? meta?.version,
                 author: runtime?.info?.author ?? meta?.author,
                 description: runtime?.info?.description ?? meta?.description,
-                status: runtime?.status ?? "unknown",
+                status: off ? "disabled" : (runtime?.status ?? "unknown"),
                 error: runtime?.error,
                 detail: id,
             } satisfies InstalledPlugin;
         });
 
         return [...fromUrls, ...fromStorage];
-    }, [urls, storedIds, storedMeta, loaded, catalog]);
+    }, [urls, storedIds, storedMeta, loaded, disabled, catalog]);
+
+    /** Forget the off state of a plugin unless one of `entries` still goes by it. */
+    const forgetDisabled = useCallback((id: string, entries: string[]) => {
+        const key = disabledPluginKey(id);
+        if (!entries.some((entry) => disabledPluginKey(entry) === key)) enablePlugin(id);
+    }, []);
 
     /** Add a plain URL typed by the user. Ignores duplicates. */
     const addUrl = useCallback(
         (url: string) => {
             const trimmed = url.trim();
             if (!trimmed || urls.includes(trimmed)) return;
+            // Something newly installed starts switched on.
+            forgetDisabled(trimmed, urls);
             saveUrls([...urls, trimmed]);
         },
-        [urls, saveUrls]
+        [urls, saveUrls, forgetDisabled]
     );
 
     /**
@@ -272,10 +303,12 @@ export function useInstalledPlugins() {
             // two copies of one plugin would both register their triggers.
             const next = urls.filter((entry) => parseRegistryBundleUrl(entry)?.slug !== slug);
             next.push(url);
+            // Another version of an installed plugin keeps it off; a new install is on.
+            forgetDisabled(url, urls);
             saveUrls(next);
             reportRegistryInstall(slug);
         },
-        [urls, saveUrls]
+        [urls, saveUrls, forgetDisabled]
     );
 
     /**
@@ -285,6 +318,7 @@ export function useInstalledPlugins() {
     const uninstallFromRegistry = useCallback(
         (slug: string) => {
             saveUrls(urls.filter((entry) => parseRegistryBundleUrl(entry)?.slug !== slug));
+            enablePlugin(registryBundleUrl(slug, LATEST_VERSION));
         },
         [urls, saveUrls]
     );
@@ -307,7 +341,9 @@ export function useInstalledPlugins() {
     const remove = useCallback(
         async (id: string) => {
             if (!storedIds.includes(id)) {
-                saveUrls(urls.filter((entry) => entry !== id));
+                const next = urls.filter((entry) => entry !== id);
+                saveUrls(next);
+                forgetDisabled(id, next);
                 return;
             }
             try {
@@ -317,11 +353,21 @@ export function useInstalledPlugins() {
                 await deleteEditorPlugin(id);
                 await refreshStored();
                 globalStorage.set(STORED_SCRIPTS_KEY, await getAllStoredPluginIds());
+                enablePlugin(id);
             } catch (error) {
                 console.error("Failed to delete plugin from IndexedDB:", error);
             }
         },
-        [storedIds, urls, saveUrls, refreshStored]
+        [storedIds, urls, saveUrls, refreshStored, forgetDisabled]
+    );
+
+    /** Switch a plugin on or off; the client loads or unloads it on the storage change. */
+    const setEnabled = useCallback(
+        (id: string, enabled: boolean) => {
+            if (enabled) enablePlugin(id);
+            else disablePlugin(id, loaded.get(id)?.info);
+        },
+        [loaded]
     );
 
     /** Destroy and load one plugin again, picking up a new build without a page reload. */
@@ -353,6 +399,7 @@ export function useInstalledPlugins() {
         updateFromRegistry,
         uninstallFromRegistry,
         remove,
+        setEnabled,
         reload,
         reloadStored,
     };

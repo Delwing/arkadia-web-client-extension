@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { AlertTriangle, Check, Circle, FileCode2, Globe, Store } from "lucide-react";
+import { AlertTriangle, Check, Circle, FileCode2, Globe, Power, Store } from "lucide-react";
 import type { PluginSource } from "./useInstalledPlugins";
 
 /**
@@ -12,7 +12,7 @@ import type { PluginSource } from "./useInstalledPlugins";
  * title tooltip, and are a guessing game on a phone.
  */
 
-export type CardStatus = "ok" | "loading" | "error" | "warning" | "none";
+export type CardStatus = "ok" | "loading" | "error" | "warning" | "off" | "none";
 
 const SOURCE_META: Record<PluginSource, { label: string; icon: ReactNode; modifier: string }> = {
     registry: { label: "Katalog", icon: <Store size={12} />, modifier: "plugin-chip--registry" },
@@ -35,7 +35,7 @@ function StatusMark({ status, title }: { status: CardStatus; title?: string }) {
     if (status === "loading") return <span className="popup-spinner plugin-card__status" />;
 
     const icon =
-        status === "error" ? <AlertTriangle size={14} /> : status === "warning" ? <Circle size={10} fill="currentColor" /> : <Check size={14} />;
+        status === "off" ? <Power size={14} /> : status === "error" ? <AlertTriangle size={14} /> : status === "warning" ? <Circle size={10} fill="currentColor" /> : <Check size={14} />;
 
     return (
         <span className={`plugin-card__status plugin-card__status--${status}`} title={title}>
@@ -80,7 +80,7 @@ function PluginCard({
 
     return (
         <section
-            className={`plugin-card${interactive ? " plugin-card--interactive" : ""}`}
+            className={`plugin-card${interactive ? " plugin-card--interactive" : ""}${status === "off" ? " plugin-card--off" : ""}`}
             onClick={onActivate}
             onKeyDown={
                 interactive
