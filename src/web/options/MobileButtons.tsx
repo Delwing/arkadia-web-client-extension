@@ -52,11 +52,49 @@ import {
 } from "../mobileButtons/ops";
 import type { MobileButtonStyle, StoredMobileButton } from "../mobileButtons/model";
 
+import { macroOptions, type CommandListItem } from "../buttonSettings";
 import ButtonGrid from "./ButtonGrid";
 import MacroSelect from "./MacroSelect";
 import MacroConfigEditor from "./MacroConfigEditor";
 import HoldConfig from "./HoldConfig";
 import { SettingsValue } from "@web/settings/SettingsValue.tsx";
+
+const mobileMacroOptions: typeof macroOptions = macroOptions.flatMap(option =>
+    option.value === 'command' ? [option, { value: 'commandList', label: 'Lista komend' }] : [option]
+);
+
+function CommandListEditor({ items, onChange }: { items: CommandListItem[]; onChange: (items: CommandListItem[]) => void }) {
+    function update(index: number, patch: Partial<CommandListItem>) {
+        onChange(items.map((item, i) => i === index ? { ...item, ...patch } : item));
+    }
+
+    function move(index: number, target: number) {
+        const next = [...items];
+        [next[index], next[target]] = [next[target], next[index]];
+        onChange(next);
+    }
+
+    return (
+        <div className="popup-field macro-steps">
+            <span className="popup-field__label">Po otwarciu listy wybierz jedną komendę. Puste komendy są pomijane.</span>
+            {items.map((item, index) => (
+                <div key={index} className="macro-step">
+                    <div className="macro-step__header">
+                        <span className="macro-step__title">Komenda {index + 1}</span>
+                        <Button size="sm" variant="ghost" title="W górę" disabled={index === 0} onClick={() => move(index, index - 1)}>↑</Button>
+                        <Button size="sm" variant="ghost" title="W dół" disabled={index === items.length - 1} onClick={() => move(index, index + 1)}>↓</Button>
+                        <DeleteButton title="Usuń komendę" onClick={() => onChange(items.filter((_, i) => i !== index))} />
+                    </div>
+                    <Input placeholder="Komenda" value={item.command} onChange={e => update(index, { command: e.target.value })} />
+                    <Input placeholder="Etykieta (opcjonalna)" value={item.label} onChange={e => update(index, { label: e.target.value })} />
+                </div>
+            ))}
+            <Button size="sm" className="ui-settings-self-start" onClick={() => onChange([...items, { label: '', command: '' }])}>
+                + Dodaj komendę
+            </Button>
+        </div>
+    );
+}
 
 function clampAlpha(value: number) {
     if (Number.isNaN(value)) return 0;
@@ -640,6 +678,7 @@ function EditPanel({
                         error={isButtonMacroAvailable(button.macroType) ? undefined : "Ta wtyczka nie jest załadowana. Makro nie będzie działać."}
                     >
                         <MacroSelect
+                            options={mobileMacroOptions}
                             value={button.macroType}
                             onChange={value => onChange(selected, { macroType: value })}
                             pluginMacros={pluginMacros}
@@ -655,6 +694,19 @@ function EditPanel({
                                 onChange={e => onChange(selected, { label: e.target.value })}
                             />
                         </Field>
+                    )}
+                    {button.macroType === 'commandList' && (
+                        <>
+                            <Check
+                                label="Zamknij listę po wybraniu komendy"
+                                checked={button.closeCommandListOnSelect !== false}
+                                onChange={e => onChange(selected, { closeCommandListOnSelect: e.target.checked })}
+                            />
+                            <CommandListEditor
+                                items={button.commandList ?? []}
+                                onChange={commandList => onChange(selected, { commandList })}
+                            />
+                        </>
                     )}
                     {filled && (
                         <MacroConfigEditor

@@ -95,6 +95,7 @@ Domyślnie są dwa style: **Podstawowy** (górne rzędy) i **Kierunki** (krzyża
 | Makro | Co robi |
 |-------|---------|
 | **Wyślij komendę** | Wysyła komendę; kilka linii to kilka komend po kolei |
+| **Lista komend** | Otwiera menu własnych komend. Dotknięcie pozycji wysyła wybraną komendę i domyślnie zamyka menu |
 | **Kierunek** | Idzie w wybranym kierunku (albo wysyła podaną komendę) |
 | **Wyjście specjalne** | Wysyła wyjście specjalne lokacji o wybranym numerze |
 | **Zerknij / zatrzymaj pojazd** | Rozgląda się po lokacji, a w czasie jazdy zatrzymuje wóz |
@@ -115,6 +116,7 @@ Wtyczki mogą dodawać własne makra - pojawiają się na liście pod nazwą wty
 ## Przykłady
 
 - **Wszystkie kierunki w jednym kolorze** - w **Style** rozwiń **Kierunki** i zmień **Tło**. Zmieni się w każdym trybie.
+- **Kilka komend pod jednym przyciskiem** – w trybie **Edytuj** wybierz pole i ustaw **Makro → Lista komend**. Nazwij przycisk np. „Sprzęt”. Kliknij **+ Dodaj komendę** dla każdej pozycji. Możesz wpisać krótką etykietę (np. „Broń” dla `dobadz wszystkich broni`) lub zostawić ją pustą, żeby widzieć treść komendy. Strzałkami zmienisz kolejność. Jeśli chcesz wybierać kolejne pozycje bez ponownego otwierania menu, odznacz **Zamknij listę po wybraniu komendy**. Kliknij **Zapisz**. W grze ponowne dotknięcie przycisku zamyka menu bez wysyłania komendy.
 - **Inny przycisk tylko w drużynie** - zakładka **Drużyna**, **Edytuj**, kliknij przycisk i zmień makro lub komendę. W Solo zostaje po staremu.
 - **Dodatkowa kolumna dla prowadzącego** - zakładka **Prowadzący**, **Układ**, **+** z prawej, potem ustaw nowe pola w **Edytuj**.
 - **Czerwone przyciski ataku** - **Zaznacz**, kliknij przyciski ataku, **Nadaj styl**; albo w **Style** dodaj nowy styl, ustaw kolor i klikaj przyciski na podglądzie.

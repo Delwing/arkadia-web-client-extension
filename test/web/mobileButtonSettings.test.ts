@@ -6,7 +6,9 @@ import {
     migrateMobileButtonsToV2,
     mobileButtonFontSize,
     saveSettings,
+    withViews,
 } from '@web/mobileButtonSettings.ts';
+import { setButton } from '@web/mobileButtons/ops.ts';
 
 function stored() {
     return JSON.parse(localStorage.getItem('mobileButtonSettings')!);
@@ -129,5 +131,41 @@ describe('mobileButtonFontSize', () => {
 
     it('never goes below 6px', () => {
         expect(mobileButtonFontSize('przeciwuderzeniowy', true, 36)).toBe(6);
+    });
+});
+
+describe('mobile command lists', () => {
+    beforeEach(() => localStorage.clear());
+
+    it('saves per-mode lists and clears the list only on the button changed back to a command', () => {
+        const settings = loadSettings();
+        const commandList = [{ label: 'Sprzęt', command: 'ekwipunek' }];
+        const solo = setButton(settings, 'solo', 'button-1', { macroType: 'commandList', commandList, closeCommandListOnSelect: false }).data;
+        const team = setButton(solo, 'team', 'button-1', { macroType: 'command', command: 'zerknij' }).data;
+        saveSettings(withViews({ ...settings, ...team }));
+
+        const saved = loadSettings();
+        expect(saved.solo.buttons['button-1'].commandList).toEqual(commandList);
+        expect(saved.solo.buttons['button-1'].closeCommandListOnSelect).toBe(false);
+        expect(saved.leader.buttons['button-1'].closeCommandListOnSelect).toBeUndefined();
+        expect(saved.leader.buttons['button-1']).toMatchObject({ macroType: 'command', command: 'zerknij' });
+        expect(saved.leader.buttons['button-1'].commandList).toBeUndefined();
+        expect(saved.solo.buttons['button-2']).toEqual(settings.solo.buttons['button-2']);
+    });
+
+    it('inherits a saved list and ignores invalid or empty entries on load', () => {
+        const settings = loadSettings();
+        settings.modes.solo.buttons['button-1'] = {
+            label: 'Menu', macroType: 'commandList',
+            commandList: [{ label: ' Sprzęt ', command: ' ekwipunek ' }, { label: 'Puste', command: ' ' }],
+        };
+        const raw = JSON.parse(JSON.stringify(settings));
+        raw.modes.solo.buttons['button-1'].commandList.push(null, { command: 3 }, { command: 'zerknij' });
+        localStorage.setItem('mobileButtonSettings', JSON.stringify(raw));
+
+        expect(loadSettings().leader.buttons['button-1'].commandList).toEqual([
+            { label: 'Sprzęt', command: 'ekwipunek' },
+            { label: '', command: 'zerknij' },
+        ]);
     });
 });

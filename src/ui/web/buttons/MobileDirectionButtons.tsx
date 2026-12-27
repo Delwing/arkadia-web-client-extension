@@ -21,6 +21,7 @@ import { defaultFontColor } from '@web/buttonSettings';
 import { DEFAULT_ACTIVE_COLOR } from '@web/mobileButtons/model.ts';
 import { executeMacro, updateMoveModeLabel, type MacroExecutorCallbacks } from '@web/scripts/buttonMacroExecutor';
 import { specialExitAt } from '@client/scripts/directionBinds.ts';
+import MobileCommandList from './MobileCommandList';
 import { useClientEvent } from '../hooks';
 
 const HOLD_DURATION = 500;
@@ -197,7 +198,9 @@ export default function MobileDirectionButtons({ client, messageInputId = 'messa
     const [leaderMode, setLeaderMode] = useState(false);
     const [visible, setVisible] = useState(() => globalStorage.get('uiSettings')?.showButtons !== false);
     const [collapsed, setCollapsed] = useState(false);
-    const [openListId, setOpenListId] = useState<ListId | null>(null);
+    const [openList, setOpenList] = useState<ListId | HTMLButtonElement | null>(null);
+    const openListId = typeof openList === 'string' ? openList : null;
+    const commandAnchor = openList instanceof HTMLButtonElement ? openList : null;
     const [availableExits, setAvailableExits] = useState<Set<string>>(new Set());
     const [, forceUpdate] = useReducer((x) => x + 1, 0);
 
@@ -232,6 +235,12 @@ export default function MobileDirectionButtons({ client, messageInputId = 'messa
         () => (leaderMode ? settings.leader : teamMode ? settings.team : settings.solo),
         [settings, teamMode, leaderMode],
     );
+
+    const closeCommandList = useCallback(() => {
+        setOpenList(prev => typeof prev === 'string' ? prev : null);
+    }, []);
+
+    useEffect(closeCommandList, [activeSet, visible, collapsed, closeCommandList]);
 
     useEffect(() => onShellSettingsChange((shell) => {
         hapticEnabledRef.current = shell.hapticFeedback !== false;
@@ -394,6 +403,7 @@ export default function MobileDirectionButtons({ client, messageInputId = 'messa
         dragState.current.initialY = y;
         dragState.current.longPressTimer = window.setTimeout(() => {
             preventDefault?.();
+            closeCommandList();
             dragState.current.isDragging = true;
             container.classList.add('dragging');
             const rect = container.getBoundingClientRect();
@@ -402,7 +412,7 @@ export default function MobileDirectionButtons({ client, messageInputId = 'messa
             container.style.opacity = '0.8';
             buttonRefs.current.forEach((btn) => btn.classList.add('no-click'));
         }, DRAG_ACTIVATION_DURATION);
-    }, []);
+    }, [closeCommandList]);
 
     const dragMoveFn = useCallback((x: number, y: number) => {
         const container = containerRef.current;
@@ -631,14 +641,18 @@ export default function MobileDirectionButtons({ client, messageInputId = 'messa
     }, []);
 
     const getCallbacks = useCallback((): MacroExecutorCallbacks => ({
-        toggleList: (macroType) => setOpenListId((prev) => (prev === macroType ? null : macroType as ListId)),
+        toggleList: (macroType) => setOpenList((prev) => (prev === macroType ? null : macroType as ListId)),
         toggleVisibility: () => requestToggleVisibility(),
         updateMoveModeButton: (btn) => updateMoveModeLabel(btn, client.moveMode),
     }), [client, requestToggleVisibility]);
 
-    const handleButtonTap = useCallback((cfg: MobileButtonSetting, e: React.MouseEvent<HTMLButtonElement>) => {
+    const handleButtonTap = useCallback((cfg: MobileButtonSetting, button: HTMLButtonElement) => {
         if (hapticEnabledRef.current) navigator.vibrate?.(20);
-        executeMacro(client, cfg.macroType, cfg, getCallbacks(), e.currentTarget);
+        if (cfg.macroType === 'commandList') {
+            setOpenList(prev => prev === button ? null : button);
+            return;
+        }
+        executeMacro(client, cfg.macroType, cfg, getCallbacks(), button);
     }, [client, getCallbacks]);
 
     const handleButtonPointerDown = useCallback((id: string, e: React.PointerEvent<HTMLButtonElement>, cfg: MobileButtonSetting) => {
@@ -697,10 +711,9 @@ export default function MobileDirectionButtons({ client, messageInputId = 'messa
             };
             executeMacro(client, hold.macroType, holdCfg, getCallbacks(), pressStart.btn);
         } else {
-            if (hapticEnabledRef.current) navigator.vibrate?.(20);
-            executeMacro(client, cfg.macroType, cfg, getCallbacks(), pressStart.btn);
+            handleButtonTap(cfg, pressStart.btn);
         }
-    }, [client, clearButtonGlow, getCallbacks]);
+    }, [client, clearButtonGlow, getCallbacks, handleButtonTap]);
 
     const handleButtonPointerCancel = useCallback((id: string) => {
         const pressStart = buttonPressStart.current.get(id);
@@ -782,7 +795,7 @@ export default function MobileDirectionButtons({ client, messageInputId = 'messa
                 const visual = computeButtonVisual(id, cfg, activeSet.buttons, client);
                 const hasHold = !!cfg.holdEnabled && !!cfg.hold?.macroType;
                 const isExitAvailable = !!visual.dataDirection && availableExits.has(visual.dataDirection);
-                const isListToggleActive = openListId !== null && cfg.macroType === openListId;
+                const isListToggleActive = commandAnchor ? commandAnchor.id === id : openListId !== null && cfg.macroType === openListId;
                 const label = cfg.macroType === 'toggleButtons' ? (collapsed ? '⇧' : '⇩') : visual.label;
                 const fontSize = mobileButtonFontSize(String(label ?? ''), visual.isTextButtonClass, buttonSize);
 
@@ -825,7 +838,7 @@ export default function MobileDirectionButtons({ client, messageInputId = 'messa
                             else buttonRefs.current.delete(id);
                         }}
                         onContextMenu={(e) => e.preventDefault()}
-                        onClick={!hasHold ? (e) => handleButtonTap(cfg, e) : undefined}
+                        onClick={!hasHold ? (e) => handleButtonTap(cfg, e.currentTarget) : undefined}
                         onPointerDown={hasHold ? (e) => handleButtonPointerDown(id, e, cfg) : undefined}
                         onPointerMove={hasHold ? (e) => handleButtonPointerMove(id, e) : undefined}
                         onPointerUp={hasHold ? () => handleButtonPointerUp(id) : undefined}
@@ -874,5 +887,17 @@ export default function MobileDirectionButtons({ client, messageInputId = 'messa
         </div>
     );
 
-    return createPortal(content, document.body);
+    const menuButton = commandAnchor && activeSet.buttons[commandAnchor.id];
+    return createPortal(<>
+        {content}
+        {commandAnchor && menuButton?.macroType === 'commandList' && (
+            <MobileCommandList
+                anchor={commandAnchor}
+                items={menuButton.commandList ?? []}
+                closeOnSelect={menuButton.closeCommandListOnSelect !== false}
+                onSelect={command => client.sendCommand(command)}
+                onClose={closeCommandList}
+            />
+        )}
+    </>, document.body);
 }
