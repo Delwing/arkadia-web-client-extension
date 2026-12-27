@@ -6,6 +6,7 @@ export type MacroType =
     | 'przeList'
     | 'idzList'
     | 'command'
+    | 'commandList'
     | 'specialExit'
     | 'kierunek'
     | 'zerknij'
@@ -38,7 +39,17 @@ export interface BaseButtonSetting extends ButtonMacroConfig {
     hold?: ButtonMacroConfig;
 }
 
-export interface MobileButtonSetting extends BaseButtonSetting {
+export interface CommandListItem {
+    label: string;
+    command: string;
+}
+
+export interface CommandListSettings {
+    commandList?: CommandListItem[];
+    closeCommandListOnSelect?: boolean;
+}
+
+export interface MobileButtonSetting extends BaseButtonSetting, CommandListSettings {
     activeColor?: string;
     syncWithDirections?: boolean;
 }

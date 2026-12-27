@@ -21,7 +21,7 @@ const EMPTY: StoredMobileButton = { macroType: 'empty', label: '' };
 
 /** Labels a button gets when it stops being an empty slot and has none yet. */
 const DEFAULT_LABELS: Record<string, string> = {
-    command: 'komenda', kierunek: '↑', functional: ']', zList: '/z', zaList: '/za', wList: '/w',
+    command: 'komenda', commandList: 'menu', kierunek: '↑', functional: ']', zList: '/z', zaList: '/za', wList: '/w',
     przeList: '/prze', idzList: 'idź', specialExit: 'sp ex', zerknij: 'zerknij', wesprzyj: 'wesprzyj',
     moveMode: 'tryb', toggleButtons: '⇩', attackEnemy: 'atak 1', blockEnemy: 'blok 1',
     attackAllEnemies: 'atak *', mute: 'cicho', unmute: 'dźwięk', compound: 'combo',
@@ -89,6 +89,10 @@ export function setButton(input: ButtonModes, mode: ButtonMode, id: string, patc
         if (!next.style) next.style = patch.macroType === 'kierunek' ? directionStyle(data) : data.styleOrder[0];
     }
     if (next.macroType !== 'compound') delete next.steps;
+    if (next.macroType !== 'commandList') {
+        delete next.commandList;
+        delete next.closeCommandListOnSelect;
+    }
     data.modes[mode].buttons[id] = next;
     return { data, forked };
 }

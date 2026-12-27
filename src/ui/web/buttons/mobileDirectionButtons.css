@@ -122,3 +122,14 @@
 .mobile-idz-buttons .mobile-button {
   width: 72px;
 }
+
+.mobile-command-list {
+  max-width: min(18rem, calc(100vw - 12px));
+  overflow-wrap: anywhere;
+  overscroll-behavior: contain;
+}
+
+.mobile-command-list .popup-menu__item {
+  flex-shrink: 0;
+  min-height: 44px;
+}

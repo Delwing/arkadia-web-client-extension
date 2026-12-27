@@ -1,4 +1,4 @@
-import { defaultButtonColor, type ButtonMacroConfig } from "../buttonSettings";
+import { defaultButtonColor, type ButtonMacroConfig, type CommandListSettings } from "../buttonSettings";
 
 /**
  * Mobile buttons v2 (see docs/dev/MOBILE_BUTTONS_V2.md): Solo is the base,
@@ -28,7 +28,7 @@ export interface MobileButtonStyle {
 }
 
 /** A button as stored: the v1 `MobileButtonSetting` without its colour fields. */
-export interface StoredMobileButton extends ButtonMacroConfig {
+export interface StoredMobileButton extends ButtonMacroConfig, CommandListSettings {
     label: string;
     /** Style id; a missing or unknown id falls back to the first style. Empty slots have none. */
     style?: string;

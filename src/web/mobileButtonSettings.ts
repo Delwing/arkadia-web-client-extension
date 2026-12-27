@@ -260,6 +260,12 @@ function extractButtons(set: any): Record<string, MobileButtonSetting> {
     return result;
 }
 
+function parseCommandList(raw: unknown) {
+    if (!Array.isArray(raw)) return [];
+    return raw.filter(item => typeof item?.command === 'string' && item.command.trim())
+        .map(item => ({ command: item.command.trim(), label: typeof item.label === 'string' ? item.label.trim() : '' }));
+}
+
 function mergeMobileButtonSettings(buttons: Record<string, MobileButtonSetting>): Record<string, MobileButtonSetting> {
     const merged: Record<string, MobileButtonSetting> = {};
     const keys = new Set([...Object.keys(defaultSettings), ...Object.keys(buttons || {})]);
@@ -472,6 +478,11 @@ function sharedSettings(raw: any, legacy: LegacySettings) {
 export function parseSettings(raw: any): Settings {
     const legacy = parseLegacySettings(raw);
     const modes = parseButtonModes(raw) ?? modesFromLayouts(legacy);
+    for (const mode of BUTTON_MODES) {
+        for (const button of Object.values(modes.modes[mode].buttons)) {
+            if (button.macroType === 'commandList') button.commandList = parseCommandList(button.commandList);
+        }
+    }
     return withViews({ version: 2, ...sharedSettings(raw, legacy), ...modes });
 }
 

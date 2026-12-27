@@ -10,6 +10,7 @@ interface MacroSelectProps {
     value: string;
     onChange: (value: string) => void;
     pluginMacros: PluginButtonMacro[];
+    options?: typeof macroOptions;
     /** Filter which built-in macro options to show. Default: all. */
     filter?: (opt: { value: MacroType; label: string }) => boolean;
     /** Outline the select in warning colour when the current macro is unavailable. Default: false. */
@@ -21,11 +22,12 @@ export default function MacroSelect({
     value,
     onChange,
     pluginMacros,
+    options = macroOptions,
     filter,
     showUnavailableWarning,
     className,
 }: MacroSelectProps) {
-    const filtered = filter ? macroOptions.filter(filter) : macroOptions;
+    const filtered = filter ? options.filter(filter) : options;
     const isUnavailable = showUnavailableWarning && !isButtonMacroAvailable(value);
 
     // Group plugin macros by plugin name
