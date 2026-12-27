@@ -126,6 +126,35 @@ test('a wide menu leaves its trigger tappable on a narrow phone', async ({ page 
     expect(await getCommandLog(page)).toEqual([]);
 });
 
+test('keyboard height changes reposition the open menu, while a width change closes it', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 450 });
+    await page.addInitScript(() => {
+        const commandList = Array.from({ length: 8 }, (_, i) => ({ command: 'powiedz ' + i }));
+        const buttons = { 'button-1': { macroType: 'commandList', label: 'Menu', commandList } };
+        localStorage.setItem('mobileButtonSettings', JSON.stringify({ solo: { buttons } }));
+    });
+    await page.goto('/');
+    await waitForCommandInput(page);
+    await ensureGameSocket(page);
+    await resetCommandLog(page);
+    const trigger = page.locator('#mobile-direction-buttons #button-1');
+    const list = page.locator('.mobile-command-list');
+    await page.locator('#message-input').focus();
+    await trigger.tap();
+    await expect(list).toBeInViewport({ ratio: 1 });
+    const initialTop = (await list.boundingBox())!.y;
+
+    // Hiding the soft keyboard restores the viewport height after the tap.
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expect.poll(async () => (await list.boundingBox())?.y).toBeGreaterThan(initialTop);
+    await expect(list).toBeInViewport({ ratio: 1 });
+    await page.setViewportSize({ width: 390, height: 450 });
+    await expect(list).toBeInViewport({ ratio: 1 });
+    await page.setViewportSize({ width: 844, height: 390 });
+    await expect(list).toBeHidden();
+    expect(await getCommandLog(page)).toEqual([]);
+});
+
 test('existing lists, direct commands and long presses keep their actions', async ({ page }) => {
     await page.addInitScript(() => {
         // The built-in walking list opens to the left of the pad.
@@ -157,6 +186,8 @@ test('existing lists, direct commands and long presses keep their actions', asyn
     await expect(list).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(list).toBeHidden();
+    await menu.click();
+    await expect(list).toBeVisible();
     await menu.click({ delay: 600 });
     await expect(list).toBeHidden();
     await page.locator('#mobile-direction-buttons #button-2').click();

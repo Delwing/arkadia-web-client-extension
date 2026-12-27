@@ -709,11 +709,12 @@ export default function MobileDirectionButtons({ client, messageInputId = 'messa
                 pluginConfig: hold.pluginConfig,
                 steps: hold.steps,
             };
+            closeCommandList();
             executeMacro(client, hold.macroType, holdCfg, getCallbacks(), pressStart.btn);
         } else {
             handleButtonTap(cfg, pressStart.btn);
         }
-    }, [client, clearButtonGlow, getCallbacks, handleButtonTap]);
+    }, [client, clearButtonGlow, closeCommandList, getCallbacks, handleButtonTap]);
 
     const handleButtonPointerCancel = useCallback((id: string) => {
         const pressStart = buttonPressStart.current.get(id);

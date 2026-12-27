@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef } from 'react';
 import { useBackLayer } from '@web-ui/backNavigation.ts';
 import type { CommandListItem } from '@web/buttonSettings.ts';
 
@@ -15,7 +15,7 @@ export default function MobileCommandList({ anchor, items, closeOnSelect, onSele
     const menu = useRef<HTMLDivElement>(null);
     useBackLayer(true, onClose);
 
-    useLayoutEffect(() => {
+    const positionMenu = useCallback(() => {
         const panel = menu.current;
         const pad = anchor.parentElement?.getBoundingClientRect();
         if (!panel || !pad) return;
@@ -35,7 +35,19 @@ export default function MobileCommandList({ anchor, items, closeOnSelect, onSele
             top = below >= button.top ? button.bottom + gap : button.top - panel.offsetHeight - gap;
         }
         panel.style.top = `${Math.max(gap, Math.min(top, window.innerHeight - panel.offsetHeight - gap))}px`;
-    }, [anchor, items]);
+    }, [anchor]);
+
+    useLayoutEffect(() => {
+        positionMenu();
+        const initialWidth = window.innerWidth;
+        const resize = () => {
+            // The soft keyboard can change the viewport height as the menu opens.
+            if (window.innerWidth === initialWidth) positionMenu();
+            else onClose();
+        };
+        window.addEventListener('resize', resize);
+        return () => window.removeEventListener('resize', resize);
+    }, [positionMenu, items, onClose]);
 
     useEffect(() => {
         const outside = (e: PointerEvent) => {
@@ -47,11 +59,9 @@ export default function MobileCommandList({ anchor, items, closeOnSelect, onSele
         };
         document.addEventListener('pointerdown', outside, true);
         document.addEventListener('keydown', escape);
-        window.addEventListener('resize', onClose);
         return () => {
             document.removeEventListener('pointerdown', outside, true);
             document.removeEventListener('keydown', escape);
-            window.removeEventListener('resize', onClose);
         };
     }, [anchor, onClose]);
 
