@@ -48,7 +48,7 @@ export function formatComparisonTable(
     let i = 1;
     const formatVal = (n: number | undefined, hasMissing: boolean) => {
         if (hasMissing) return "-";
-        if (n === undefined) return "0";
+        if (n === undefined) return "?";
         return n > 0 ? `+${n}` : String(n);
     };
 
@@ -62,7 +62,9 @@ export function formatComparisonTable(
 
     // First show objects that have comparison results
     results.forEach(({stats, buffer}, name) => {
-        const total = (stats.sil || 0) + (stats.zre || 0) + (stats.wyt || 0);
+        const total = stats.sil !== undefined && stats.zre !== undefined && stats.wyt !== undefined
+            ? stats.sil + stats.zre + stats.wyt
+            : undefined;
         const numCol = pad(String(i), 3);
         const silCol = padLeft(formatVal(stats.sil, false), 4);
         const zreCol = padLeft(formatVal(stats.zre, false), 4);
